@@ -5,6 +5,7 @@ Assistant). Every call carries the token the app shows.
 """
 
 import json
+import re
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
@@ -22,8 +23,9 @@ def normalize_action(value):
     text = value.strip().lower()
     if text in ACTIONS:
         return text
+    text = re.sub(r"<[^>]*>", " ", text)
     for token in reversed(text.split()):
-        token = token.strip(".,;:'\"()[]{}")
+        token = re.sub(r"[^a-z]", "", token)
         if token in ACTIONS:
             return token
     return None
