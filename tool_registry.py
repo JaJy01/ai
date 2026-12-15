@@ -80,6 +80,7 @@ def _tool_cicada(runtime, arguments, user_text):
     token = current.get("cicada_token", "")
     playlists = list(current.get("cicada_playlists") or [])
     modes = dict(current.get("cicada_playlist_modes") or {})
+    aliases = dict(current.get("cicada_aliases") or {})
     if not base_url or not token:
         raise ValueError(
             "Cicada non è collegato: in Impostazioni → Dati inserisci "
@@ -87,7 +88,8 @@ def _tool_cicada(runtime, arguments, user_text):
             "Assistente)."
         )
     return cicada_service.request(
-        base_url, token, arguments, playlists=playlists, playlist_modes=modes
+        base_url, token, arguments, playlists=playlists,
+        playlist_modes=modes, aliases=aliases,
     )
 
 
@@ -119,7 +121,7 @@ def _tool_get_app_data(runtime, arguments, user_text):
                     "provider", "model", "base_url", "terminal_enabled",
                     "approval_mode", "wake_phrase", "transcribe_model", "wake_window_seconds", "tts_auto_play",
                     "notifications_enabled", "cicada_playlists",
-                    "cicada_playlist_modes",
+                    "cicada_playlist_modes", "cicada_aliases",
                 )
             }
             safe_config["configured"] = bool(runtime.config["api_key"])

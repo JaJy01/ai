@@ -166,6 +166,7 @@ def dispatch_get(self, runtime):
                 "cicada_playlist_modes": dict(
                     effective.get("cicada_playlist_modes") or {}
                 ),
+                "cicada_aliases": dict(effective.get("cicada_aliases") or {}),
                 "cicada_configured": bool(
                     effective.get("cicada_url")
                     and effective.get("cicada_token")

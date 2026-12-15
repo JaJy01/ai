@@ -447,7 +447,14 @@ APP_TOOLS = [
             "false; per la ripetizione usa action=repeat con repeat off, all "
             "(tutta la playlist) o one (solo il brano). In action=play puoi "
             "passare shuffle e repeat per quella riproduzione: se mancano e "
-            "la playlist è salvata, NOKK usa le sue impostazioni."
+            "la playlist è salvata, NOKK usa le sue impostazioni. "
+            "Per mettere mi piace al brano che suona usa action=like (on true o "
+            "false, oppure niente per invertire); per aggiungere un brano a una "
+            "playlist usa action=add con playlist e uri o query (senza query "
+            "aggiunge il brano in riproduzione). Per la cronologia usa "
+            "action=history; per le statistiche action=stats con days. Per il "
+            "timer sonno usa action=sleep con minutes o tracks (oppure off true "
+            "per spegnerlo)."
         ),
         "parameters": {
             "type": "object",
@@ -457,8 +464,8 @@ APP_TOOLS = [
                     "description": (
                         "Azione esatta, una tra: status, search, play, "
                         "playlists, playlist, pause, resume, next, previous, "
-                        "shuffle, repeat. Scrivi solo la parola, senza tag o "
-                        "virgolette."
+                        "shuffle, repeat, like, add, history, stats, sleep. "
+                        "Scrivi solo la parola, senza tag o virgolette."
                     ),
                 },
                 "query": {
@@ -500,6 +507,26 @@ APP_TOOLS = [
                         "In play o repeat: off, all (tutta la playlist) o "
                         "one (solo il brano)."
                     ),
+                },
+                "on": {
+                    "type": "boolean",
+                    "description": "In like: true mette mi piace, false lo toglie.",
+                },
+                "minutes": {
+                    "type": "integer",
+                    "description": "In sleep: minuti dopo cui spegnere (0 = fine brano).",
+                },
+                "tracks": {
+                    "type": "integer",
+                    "description": "In sleep: brani dopo cui spegnere.",
+                },
+                "off": {
+                    "type": "boolean",
+                    "description": "In sleep: true spegne il timer sonno.",
+                },
+                "days": {
+                    "type": "integer",
+                    "description": "In stats: quanti giorni considerare (default 30).",
                 },
             },
             "required": ["action"],
