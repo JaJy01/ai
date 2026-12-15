@@ -16,6 +16,14 @@ ACTIONS = (
 )
 
 
+WRAPPER = re.compile(r"</?[A-Za-z][\w.-]*#[^>]*>")
+
+
+def clean_text(value):
+    """Drop client placeholders such as <value#abc> around a text value."""
+    return WRAPPER.sub("", value).strip()
+
+
 def normalize_action(value):
     """Return a valid action even if the model adds spaces, new lines or noise."""
     if not isinstance(value, str):
@@ -44,27 +52,27 @@ def request(base_url, token, arguments):
         return call(base_url, token, "GET", "/playlists")
     if action == "search":
         query = arguments.get("query")
-        if not isinstance(query, str) or not query.strip():
+        if not isinstance(query, str) or not clean_text(query):
             raise ValueError("Scrivi cosa cercare.")
-        params = {"q": query.strip()[:200]}
+        params = {"q": clean_text(query)[:200]}
         limit = arguments.get("limit")
         if isinstance(limit, int) and not isinstance(limit, bool) and 1 <= limit <= 30:
             params["limit"] = limit
         return call(base_url, token, "GET", "/search?" + urlencode(params))
     if action == "playlist":
         name = arguments.get("playlist") or arguments.get("id") or arguments.get("name")
-        if not isinstance(name, str) or not name.strip():
+        if not isinstance(name, str) or not clean_text(name):
             raise ValueError("Indica la playlist da leggere.")
         return call(
             base_url, token, "GET",
-            "/playlist?" + urlencode({"id": name.strip()[:200]}),
+            "/playlist?" + urlencode({"id": clean_text(name)[:200]}),
         )
     if action == "play":
         payload = {}
         for key in ("playlist", "query", "uri"):
             value = arguments.get(key)
-            if isinstance(value, str) and value.strip():
-                payload[key] = value.strip()[:200]
+            if isinstance(value, str) and clean_text(value):
+                payload[key] = clean_text(value)[:200]
         index = arguments.get("index")
         if isinstance(index, int) and not isinstance(index, bool):
             payload["index"] = index

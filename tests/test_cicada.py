@@ -129,6 +129,29 @@ class CicadaServiceTests(unittest.TestCase):
         self.assertEqual(req.full_url, "http://phone:8787/play")
         self.assertEqual(json.loads(req.data.decode("utf-8")), {"query": "syrup"})
 
+    def test_wrapped_query_is_cleaned_before_search_and_play(self):
+        with patch(
+            "cicada_service.urlopen",
+            return_value=self.call_with({"ok": True}),
+        ) as urlopen:
+            cicada_service.request(
+                "http://phone:8787", "t",
+                {
+                    "action": "<value#e2e3ab76>play</value#e2e3ab76>",
+                    "query": "<value#e2e3ab76>syrup</value#e2e3ab76>",
+                },
+            )
+            req = urlopen.call_args.args[0]
+            self.assertEqual(
+                json.loads(req.data.decode("utf-8")), {"query": "syrup"}
+            )
+            cicada_service.request(
+                "http://phone:8787", "t",
+                {"action": "search", "query": "<value#e2e3ab76>syrup</value#e2e3ab76>"},
+            )
+        req = urlopen.call_args.args[0]
+        self.assertEqual(req.full_url, "http://phone:8787/search?q=syrup")
+
     def test_query_without_action_plays_the_song(self):
         with patch(
             "cicada_service.urlopen",
