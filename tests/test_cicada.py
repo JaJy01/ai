@@ -155,6 +155,16 @@ class CicadaServiceTests(unittest.TestCase):
                 urlopen.assert_not_called()
 
 
+class CicadaToolSchemaTests(unittest.TestCase):
+    def test_action_accepts_free_text_so_wrapped_values_reach_the_service(self):
+        import app
+        tool = next(item for item in app.APP_TOOLS if item["name"] == "cicada")
+        action = tool["parameters"]["properties"]["action"]
+        self.assertNotIn("enum", action)
+        for name in cicada_service.ACTIONS:
+            self.assertIn(name, action["description"])
+
+
 class CicadaConfigTests(unittest.TestCase):
     def test_validates_url_and_token_pair(self):
         import app
