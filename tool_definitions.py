@@ -447,10 +447,11 @@ APP_TOOLS = [
             "properties": {
                 "action": {
                     "type": "string",
-                    "enum": [
-                        "status", "search", "play", "playlists",
-                        "playlist", "pause", "resume", "next", "previous",
-                    ],
+                    "description": (
+                        "Azione esatta, una tra: status, search, play, "
+                        "playlists, playlist, pause, resume, next, previous. "
+                        "Scrivi solo la parola, senza tag o virgolette."
+                    ),
                 },
                 "query": {
                     "type": "string",
