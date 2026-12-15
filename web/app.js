@@ -214,6 +214,8 @@ const briefingEnabledInput = document.querySelector("#briefing-enabled");
 const briefingTimeInput = document.querySelector("#briefing-time");
 const homeAssistantUrlInput = document.querySelector("#home-assistant-url");
 const homeAssistantTokenInput = document.querySelector("#home-assistant-token");
+const cicadaUrlInput = document.querySelector("#cicada-url");
+const cicadaTokenInput = document.querySelector("#cicada-token");
 const imageProviderSelect = document.querySelector("#image-provider");
 const imageModelInput = document.querySelector("#image-model");
 const imageModelHelp = document.querySelector("#image-model-help");
@@ -4111,6 +4113,11 @@ async function loadConfig() {
   homeAssistantTokenInput.placeholder = saved.home_assistant_configured
     ? "Token salvato · lascia vuoto per mantenerlo"
     : "Token di accesso a lunga durata";
+  cicadaUrlInput.value = saved.cicada_url || "";
+  cicadaTokenInput.value = "";
+  cicadaTokenInput.placeholder = saved.cicada_configured
+    ? "Token salvato · lascia vuoto per mantenerlo"
+    : "Token mostrato nell'app";
   imageModelInput.value = saved.image_model || "";
   imageBaseUrlInput.value = saved.image_base_url || "";
   syncImageProvider();
@@ -5209,6 +5216,8 @@ settingsForm.addEventListener("submit", async (event) => {
         briefing_time: briefingTimeInput.value || "07:00",
         home_assistant_url: homeAssistantUrlInput.value.trim(),
         home_assistant_token: homeAssistantTokenInput.value.trim(),
+        cicada_url: cicadaUrlInput.value.trim(),
+        cicada_token: cicadaTokenInput.value.trim(),
         image_model: imageModelInput.value.trim(),
         image_base_url: imageBaseUrlInput.value.trim(),
         image_api_key: imageApiKeyInput.value.trim(),

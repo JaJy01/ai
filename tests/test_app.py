@@ -2447,6 +2447,8 @@ class AppRouteTests(unittest.TestCase):
             "briefing_time": "07:00",
             "home_assistant_url": "",
             "home_assistant_token": "",
+            "cicada_url": "",
+            "cicada_token": "",
             "image_base_url": "",
             "image_model": "",
             "image_api_key": "",

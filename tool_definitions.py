@@ -428,6 +428,59 @@ APP_TOOLS = [
         }
     },
     {
+        "name": "cicada",
+        "description": (
+            "Controlla l'app musicale Cicada sul telefono dell'utente: cerca "
+            "brani, elenca e apre le sue playlist, riproduce una playlist o un "
+            "brano e comanda la riproduzione (pausa, riprendi, avanti, indietro). "
+            "Usalo quando l'utente chiede di mettere musica, cercare una canzone "
+            "o riprodurre una playlist in Cicada. Per un brano preciso prima "
+            "cerca (action=search) e poi riproduci il suo uri; per una playlist "
+            "usa action=playlists e action=play con playlist. Se Cicada non è "
+            "collegato, di' di inserire indirizzo e token nelle impostazioni."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "enum": [
+                        "status", "search", "play", "playlists",
+                        "playlist", "pause", "resume", "next", "previous",
+                    ],
+                },
+                "query": {
+                    "type": "string",
+                    "description": (
+                        "Brano, artista o testo da cercare; in play con playlist "
+                        "è il brano da cui partire."
+                    ),
+                },
+                "playlist": {
+                    "type": "string",
+                    "description": (
+                        "Nome o id della playlist (per playlist e play); "
+                        "'liked' per i brani che piacciono."
+                    ),
+                },
+                "uri": {
+                    "type": "string",
+                    "description": "Uri spotify:track:… oppure episode:… da riprodurre.",
+                },
+                "index": {
+                    "type": "integer",
+                    "description": "Posizione del brano nella playlist (da 0).",
+                },
+                "limit": {
+                    "type": "integer",
+                    "description": "Quanti risultati restituire nella ricerca (1-30).",
+                },
+            },
+            "required": ["action"],
+            "additionalProperties": False,
+        },
+    },
+    {
         "name": "generate_image",
         "description": (
             "Genera un'immagine dal testo con il modello immagini configurato "

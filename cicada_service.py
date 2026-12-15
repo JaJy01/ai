@@ -1,0 +1,89 @@
+"""Cicada music app client used by the cicada tool.
+
+Talks to the assistant bridge inside the Cicada Android app (Settings > App >
+Assistant). Every call carries the token the app shows.
+"""
+
+import json
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
+
+ACTIONS = (
+    "status", "search", "play", "playlists", "playlist",
+    "pause", "resume", "next", "previous",
+)
+
+
+def request(base_url, token, arguments):
+    action = arguments.get("action")
+    if action == "status":
+        return call(base_url, token, "GET", "/status")
+    if action == "playlists":
+        return call(base_url, token, "GET", "/playlists")
+    if action == "search":
+        query = arguments.get("query")
+        if not isinstance(query, str) or not query.strip():
+            raise ValueError("Scrivi cosa cercare.")
+        params = {"q": query.strip()[:200]}
+        limit = arguments.get("limit")
+        if isinstance(limit, int) and not isinstance(limit, bool) and 1 <= limit <= 30:
+            params["limit"] = limit
+        return call(base_url, token, "GET", "/search?" + urlencode(params))
+    if action == "playlist":
+        name = arguments.get("playlist") or arguments.get("id") or arguments.get("name")
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError("Indica la playlist da leggere.")
+        return call(
+            base_url, token, "GET",
+            "/playlist?" + urlencode({"id": name.strip()[:200]}),
+        )
+    if action == "play":
+        payload = {}
+        for key in ("playlist", "query", "uri"):
+            value = arguments.get(key)
+            if isinstance(value, str) and value.strip():
+                payload[key] = value.strip()[:200]
+        index = arguments.get("index")
+        if isinstance(index, int) and not isinstance(index, bool):
+            payload["index"] = index
+        if not payload:
+            raise ValueError("Indica una playlist, un brano da cercare o un uri.")
+        return call(base_url, token, "POST", "/play", payload)
+    if action in ("pause", "resume", "next", "previous"):
+        return call(base_url, token, "POST", "/" + action, {})
+    raise ValueError("Azione Cicada non valida.")
+
+
+def call(base_url, token, method, path, payload=None, timeout=35):
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/json",
+    }
+    data = None
+    if payload is not None:
+        data = json.dumps(payload).encode("utf-8")
+        headers["Content-Type"] = "application/json"
+    req = Request(
+        base_url.rstrip("/") + path, data=data, headers=headers, method=method
+    )
+    try:
+        with urlopen(req, timeout=timeout) as response:
+            result = json.loads(response.read().decode("utf-8") or "{}")
+    except HTTPError as error:
+        message = None
+        try:
+            body = json.loads(error.read().decode("utf-8"))
+            if isinstance(body, dict):
+                message = body.get("error")
+        except (OSError, ValueError):
+            message = None
+        raise ValueError(message or f"Cicada ha risposto {error.code}.") from error
+    except (URLError, OSError, TimeoutError, json.JSONDecodeError) as error:
+        raise ValueError(
+            "Cicada non raggiungibile: apri l'app sul telefono e controlla "
+            "indirizzo e token."
+        ) from error
+    if isinstance(result, dict) and result.get("ok") is False:
+        raise ValueError(result.get("error") or "Cicada ha rifiutato la richiesta.")
+    return result

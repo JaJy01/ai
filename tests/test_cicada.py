@@ -1,0 +1,141 @@
+"""The cicada tool: requests to the Cicada app bridge and its config."""
+
+import io
+import json
+import unittest
+from unittest.mock import patch
+from urllib.error import HTTPError, URLError
+
+import cicada_service
+
+
+class FakeResponse(io.BytesIO):
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        self.close()
+
+
+class CicadaServiceTests(unittest.TestCase):
+    def call_with(self, payload, status=200):
+        return FakeResponse(json.dumps(payload).encode("utf-8"))
+
+    def test_search_sends_query_and_limit_with_bearer_token(self):
+        with patch(
+            "cicada_service.urlopen",
+            return_value=self.call_with({"ok": True, "tracks": []}),
+        ) as urlopen:
+            result = cicada_service.request(
+                "http://192.168.1.10:8787/", "tok-123",
+                {"action": "search", "query": "Daft Punk", "limit": 5},
+            )
+        self.assertEqual(result["ok"], True)
+        req = urlopen.call_args.args[0]
+        self.assertEqual(req.full_url, "http://192.168.1.10:8787/search?q=Daft+Punk&limit=5")
+        self.assertEqual(req.get_header("Authorization"), "Bearer tok-123")
+
+    def test_play_posts_playlist_or_query(self):
+        with patch(
+            "cicada_service.urlopen",
+            return_value=self.call_with({"ok": True}),
+        ) as urlopen:
+            cicada_service.request(
+                "http://phone:8787", "tok",
+                {"action": "play", "playlist": "Preferiti", "query": "One More Time"},
+            )
+        req = urlopen.call_args.args[0]
+        self.assertEqual(req.full_url, "http://phone:8787/play")
+        self.assertEqual(req.get_method(), "POST")
+        self.assertEqual(
+            json.loads(req.data.decode("utf-8")),
+            {"playlist": "Preferiti", "query": "One More Time"},
+        )
+
+    def test_playlists_and_playlist_read_routes(self):
+        with patch(
+            "cicada_service.urlopen",
+            side_effect=lambda *a, **k: self.call_with({"ok": True}),
+        ) as urlopen:
+            cicada_service.request("http://phone:8787", "t", {"action": "playlists"})
+            self.assertEqual(urlopen.call_args.args[0].full_url, "http://phone:8787/playlists")
+            cicada_service.request(
+                "http://phone:8787", "t", {"action": "playlist", "playlist": "La mia lista"}
+            )
+            self.assertEqual(
+                urlopen.call_args.args[0].full_url,
+                "http://phone:8787/playlist?id=La+mia+lista",
+            )
+
+    def test_controls_post_to_their_route(self):
+        for action in ("pause", "resume", "next", "previous", "status"):
+            with self.subTest(action=action):
+                with patch(
+                    "cicada_service.urlopen",
+                    return_value=self.call_with({"ok": True}),
+                ) as urlopen:
+                    cicada_service.request("http://phone:8787", "t", {"action": action})
+                req = urlopen.call_args.args[0]
+                if action == "status":
+                    self.assertEqual(req.full_url, "http://phone:8787/status")
+                    self.assertEqual(req.get_method(), "GET")
+                else:
+                    self.assertEqual(req.full_url, f"http://phone:8787/{action}")
+                    self.assertEqual(req.get_method(), "POST")
+
+    def test_app_error_message_is_shown(self):
+        error = HTTPError(
+            "http://phone:8787/play", 400, "Bad Request", {},
+            io.BytesIO(json.dumps({"ok": False, "error": "playlist non trovata"}).encode("utf-8")),
+        )
+        with patch("cicada_service.urlopen", side_effect=error):
+            with self.assertRaises(ValueError) as caught:
+                cicada_service.request(
+                    "http://phone:8787", "t", {"action": "play", "playlist": "X"}
+                )
+        self.assertIn("playlist non trovata", str(caught.exception))
+
+    def test_unreachable_app_has_a_clear_error(self):
+        with patch("cicada_service.urlopen", side_effect=URLError("down")):
+            with self.assertRaises(ValueError) as caught:
+                cicada_service.request("http://phone:8787", "t", {"action": "status"})
+        self.assertIn("Cicada non raggiungibile", str(caught.exception))
+
+    def test_bad_arguments_are_rejected_before_any_call(self):
+        for arguments in (
+            {"action": "search"},
+            {"action": "play"},
+            {"action": "playlist"},
+            {"action": "boh"},
+        ):
+            with self.subTest(arguments=arguments):
+                with patch("cicada_service.urlopen") as urlopen:
+                    with self.assertRaises(ValueError):
+                        cicada_service.request("http://phone:8787", "t", arguments)
+                urlopen.assert_not_called()
+
+
+class CicadaConfigTests(unittest.TestCase):
+    def test_validates_url_and_token_pair(self):
+        import app
+        with patch.object(app, "config", app.default_config()):
+            base = {
+                "provider": "openai", "model": "gpt-4o-mini", "api_key": "k",
+            }
+            saved = app.validate_config(
+                **base, cicada_url="http://192.168.1.10:8787/", cicada_token="abc"
+            )
+            self.assertEqual(saved["cicada_url"], "http://192.168.1.10:8787")
+            self.assertEqual(saved["cicada_token"], "abc")
+            for bad in (
+                {"cicada_url": "ftp://phone:8787", "cicada_token": "abc"},
+                {"cicada_url": "http://phone:8787"},
+                {"cicada_token": "abc"},
+            ):
+                with self.subTest(bad=bad):
+                    with self.assertRaises(ValueError):
+                        app.validate_config(**base, **bad)
+
+
+if __name__ == "__main__":
+    unittest.main()
