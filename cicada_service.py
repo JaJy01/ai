@@ -39,7 +39,39 @@ def normalize_action(value):
     return None
 
 
-def request(base_url, token, arguments):
+def saved_playlist(query, playlists):
+    """Return the saved playlist name that matches a spoken query."""
+    if not isinstance(query, str):
+        return None
+    wanted = clean_text(query).casefold()
+    if not wanted:
+        return None
+    for name in playlists or ():
+        if isinstance(name, str) and name.strip().casefold() == wanted:
+            return name.strip()
+    return None
+
+
+def list_playlists(base_url, token):
+    """Read the user's playlists from the Cicada app."""
+    payload = call(base_url, token, "GET", "/playlists", timeout=30)
+    items = payload.get("playlists") if isinstance(payload, dict) else None
+    result = []
+    for item in items or []:
+        if not isinstance(item, dict):
+            continue
+        name = item.get("name")
+        if not isinstance(name, str) or not name.strip():
+            continue
+        result.append({
+            "id": str(item.get("id") or ""),
+            "name": name.strip(),
+            "owner": str(item.get("owner") or ""),
+        })
+    return result
+
+
+def request(base_url, token, arguments, playlists=()):
     action = normalize_action(arguments.get("action"))
     if action is None and any(
         isinstance(arguments.get(key), str) and arguments.get(key).strip()
@@ -69,10 +101,17 @@ def request(base_url, token, arguments):
         )
     if action == "play":
         payload = {}
-        for key in ("playlist", "query", "uri"):
+        for key in ("playlist", "uri"):
             value = arguments.get(key)
             if isinstance(value, str) and clean_text(value):
                 payload[key] = clean_text(value)[:200]
+        query = arguments.get("query")
+        if isinstance(query, str) and clean_text(query):
+            match = saved_playlist(query, playlists)
+            if match:
+                payload["playlist"] = match[:200]
+            else:
+                payload["query"] = clean_text(query)[:200]
         index = arguments.get("index")
         if isinstance(index, int) and not isinstance(index, bool):
             payload["index"] = index

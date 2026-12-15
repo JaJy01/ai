@@ -2442,6 +2442,7 @@ class AppRouteTests(unittest.TestCase):
             "home_assistant_token": "",
             "cicada_url": "",
             "cicada_token": "",
+            "cicada_playlists": [],
             "image_base_url": "",
             "image_model": "",
             "image_api_key": "",

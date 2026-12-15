@@ -216,6 +216,9 @@ const homeAssistantUrlInput = document.querySelector("#home-assistant-url");
 const homeAssistantTokenInput = document.querySelector("#home-assistant-token");
 const cicadaUrlInput = document.querySelector("#cicada-url");
 const cicadaTokenInput = document.querySelector("#cicada-token");
+const cicadaPlaylistsButton = document.querySelector("#cicada-playlists-load");
+const cicadaPlaylistsStatus = document.querySelector("#cicada-playlists-status");
+const cicadaPlaylistsList = document.querySelector("#cicada-playlists");
 const imageProviderSelect = document.querySelector("#image-provider");
 const imageModelInput = document.querySelector("#image-model");
 const imageModelHelp = document.querySelector("#image-model-help");
@@ -4093,6 +4096,31 @@ async function saveEnvironmentVariable(name, value) {
   renderEnvironment(result);
 }
 
+function selectedCicadaPlaylists() {
+  return Array.from(
+    cicadaPlaylistsList.querySelectorAll("input[type=checkbox]:checked"),
+  ).map((box) => box.value);
+}
+
+function renderCicadaPlaylists(names, selected) {
+  const picked = new Set(selected || []);
+  const all = [...new Set([...(names || []), ...picked])].filter(Boolean);
+  cicadaPlaylistsList.replaceChildren();
+  if (!all.length) return;
+  for (const name of all) {
+    const label = document.createElement("label");
+    label.className = "toggle-label";
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.value = name;
+    box.checked = picked.has(name);
+    const text = document.createElement("span");
+    text.textContent = name;
+    label.append(box, text);
+    cicadaPlaylistsList.append(label);
+  }
+}
+
 async function loadConfig() {
   const response = await fetch("/api/config");
   if (!response.ok) throw new Error("Non riesco a leggere la configurazione.");
@@ -4118,6 +4146,7 @@ async function loadConfig() {
   cicadaTokenInput.placeholder = saved.cicada_configured
     ? "Token salvato · lascia vuoto per mantenerlo"
     : "Token mostrato nell'app";
+  renderCicadaPlaylists(saved.cicada_playlists || [], saved.cicada_playlists || []);
   imageModelInput.value = saved.image_model || "";
   imageBaseUrlInput.value = saved.image_base_url || "";
   syncImageProvider();
@@ -4348,6 +4377,24 @@ imageModelCheckButton?.addEventListener("click", async () => {
     imageModelCheckStatus.textContent = error.message;
   } finally {
     imageModelCheckButton.disabled = false;
+  }
+});
+cicadaPlaylistsButton?.addEventListener("click", async () => {
+  cicadaPlaylistsButton.disabled = true;
+  cicadaPlaylistsStatus.textContent = "Lettura delle playlist da Cicada…";
+  try {
+    const response = await fetch("/api/cicada/playlists");
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "Lettura non riuscita.");
+    const names = (result.playlists || []).map((item) => item.name);
+    renderCicadaPlaylists(names, selectedCicadaPlaylists());
+    cicadaPlaylistsStatus.textContent = names.length
+      ? `${names.length} playlist trovate. Spunta quelle da riconoscere e salva.`
+      : "Nessuna playlist trovata in Cicada.";
+  } catch (error) {
+    cicadaPlaylistsStatus.textContent = error.message;
+  } finally {
+    cicadaPlaylistsButton.disabled = false;
   }
 });
 imageBaseUrlInput.addEventListener("change", syncImageProvider);
@@ -5218,6 +5265,7 @@ settingsForm.addEventListener("submit", async (event) => {
         home_assistant_token: homeAssistantTokenInput.value.trim(),
         cicada_url: cicadaUrlInput.value.trim(),
         cicada_token: cicadaTokenInput.value.trim(),
+        cicada_playlists: selectedCicadaPlaylists(),
         image_model: imageModelInput.value.trim(),
         image_base_url: imageBaseUrlInput.value.trim(),
         image_api_key: imageApiKeyInput.value.trim(),

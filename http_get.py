@@ -11,6 +11,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlsplit
 
 import bot_pipelines
+import cicada_service
 import nokk_workspace
 import personal_data
 from bot_routes import bots_payload
@@ -90,6 +91,22 @@ def dispatch_get(self, runtime):
     if self.path == "/api/workspace":
         self._send_json(200, nokk_workspace.payload())
         return
+    if self.path.split("?", 1)[0] == "/api/cicada/playlists":
+        with runtime.config_lock:
+            base_url = runtime.config.get("cicada_url", "")
+            token = runtime.config.get("cicada_token", "")
+        if not base_url or not token:
+            self._send_json(400, {
+                "error": "Cicada non è collegato: salva indirizzo e token."
+            })
+            return
+        try:
+            items = cicada_service.list_playlists(base_url, token)
+        except ValueError as error:
+            self._send_json(400, {"error": str(error)})
+            return
+        self._send_json(200, {"playlists": items})
+        return
     if self.path == "/api/config":
         with runtime.config_lock:
             public_config = {
@@ -142,6 +159,9 @@ def dispatch_get(self, runtime):
                     and runtime.config.get("home_assistant_token")
                 ),
                 "cicada_url": runtime.config.get("cicada_url", ""),
+                "cicada_playlists": list(
+                    runtime.config.get("cicada_playlists") or []
+                ),
                 "cicada_configured": bool(
                     runtime.config.get("cicada_url")
                     and runtime.config.get("cicada_token")

@@ -164,6 +164,60 @@ class CicadaServiceTests(unittest.TestCase):
         self.assertEqual(req.full_url, "http://phone:8787/play")
         self.assertEqual(json.loads(req.data.decode("utf-8")), {"query": "syrup"})
 
+    def test_saved_playlist_name_in_query_plays_the_playlist(self):
+        with patch(
+            "cicada_service.urlopen",
+            return_value=self.call_with({"ok": True}),
+        ) as urlopen:
+            cicada_service.request(
+                "http://phone:8787", "t",
+                {
+                    "action": "<value#x>play</value#x>",
+                    "query": "<value#x>Auto</value#x>",
+                },
+                playlists=["Auto", "Palestra"],
+            )
+        req = urlopen.call_args.args[0]
+        self.assertEqual(req.full_url, "http://phone:8787/play")
+        self.assertEqual(
+            json.loads(req.data.decode("utf-8")), {"playlist": "Auto"}
+        )
+
+    def test_query_not_saved_stays_a_song(self):
+        with patch(
+            "cicada_service.urlopen",
+            return_value=self.call_with({"ok": True}),
+        ) as urlopen:
+            cicada_service.request(
+                "http://phone:8787", "t",
+                {"action": "play", "query": "Auto"},
+                playlists=["Palestra"],
+            )
+        req = urlopen.call_args.args[0]
+        self.assertEqual(
+            json.loads(req.data.decode("utf-8")), {"query": "Auto"}
+        )
+
+    def test_list_playlists_reads_names_from_cicada(self):
+        with patch(
+            "cicada_service.urlopen",
+            return_value=self.call_with({
+                "ok": True,
+                "playlists": [
+                    {"id": "abc", "name": " Auto ", "owner": "io"},
+                    {"id": "x"},
+                    "boh",
+                ],
+            }),
+        ) as urlopen:
+            result = cicada_service.list_playlists("http://phone:8787", "t")
+        self.assertEqual(
+            result, [{"id": "abc", "name": "Auto", "owner": "io"}]
+        )
+        req = urlopen.call_args.args[0]
+        self.assertEqual(req.full_url, "http://phone:8787/playlists")
+        self.assertEqual(req.get_header("Authorization"), "Bearer t")
+
     def test_bad_arguments_are_rejected_before_any_call(self):
         for arguments in (
             {"action": "search"},
@@ -200,6 +254,27 @@ class CicadaConfigTests(unittest.TestCase):
             )
             self.assertEqual(saved["cicada_url"], "http://192.168.1.10:8787")
             self.assertEqual(saved["cicada_token"], "abc")
+            self.assertEqual(saved["cicada_playlists"], [])
+            with_lists = app.validate_config(
+                **base,
+                cicada_url="http://192.168.1.10:8787",
+                cicada_token="abc",
+                cicada_playlists=[" Auto ", "Auto", "Palestra"],
+            )
+            self.assertEqual(with_lists["cicada_playlists"], ["Auto", "Palestra"])
+            self.assertEqual(
+                app.validate_config(**base)["cicada_playlists"], []
+            )
+            for bad in (
+                {"cicada_playlists": "Auto"},
+                {"cicada_playlists": [1]},
+                {"cicada_playlists": [""]},
+                {"cicada_playlists": ["x" * 121]},
+                {"cicada_playlists": [f"p{i}" for i in range(51)]},
+            ):
+                with self.subTest(bad=bad):
+                    with self.assertRaises(ValueError):
+                        app.validate_config(**base, **bad)
             for bad in (
                 {"cicada_url": "ftp://phone:8787", "cicada_token": "abc"},
                 {"cicada_url": "http://phone:8787"},
