@@ -15,8 +15,27 @@ ACTIONS = (
 )
 
 
+def normalize_action(value):
+    """Return a valid action even if the model adds spaces, new lines or noise."""
+    if not isinstance(value, str):
+        return None
+    text = value.strip().lower()
+    if text in ACTIONS:
+        return text
+    for token in reversed(text.split()):
+        token = token.strip(".,;:'\"()[]{}")
+        if token in ACTIONS:
+            return token
+    return None
+
+
 def request(base_url, token, arguments):
-    action = arguments.get("action")
+    action = normalize_action(arguments.get("action"))
+    if action is None and any(
+        isinstance(arguments.get(key), str) and arguments.get(key).strip()
+        for key in ("playlist", "query", "uri")
+    ):
+        action = "play"
     if action == "status":
         return call(base_url, token, "GET", "/status")
     if action == "playlists":
@@ -52,7 +71,9 @@ def request(base_url, token, arguments):
         return call(base_url, token, "POST", "/play", payload)
     if action in ("pause", "resume", "next", "previous"):
         return call(base_url, token, "POST", "/" + action, {})
-    raise ValueError("Azione Cicada non valida.")
+    raise ValueError(
+        "Azione Cicada non valida: usa una tra " + ", ".join(ACTIONS) + "."
+    )
 
 
 def call(base_url, token, method, path, payload=None, timeout=35):

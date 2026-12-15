@@ -101,6 +101,30 @@ class CicadaServiceTests(unittest.TestCase):
                 cicada_service.request("http://phone:8787", "t", {"action": "status"})
         self.assertIn("Cicada non raggiungibile", str(caught.exception))
 
+    def test_messy_action_still_finds_the_real_one(self):
+        with patch(
+            "cicada_service.urlopen",
+            return_value=self.call_with({"ok": True, "tracks": []}),
+        ) as urlopen:
+            cicada_service.request(
+                "http://phone:8787", "t",
+                {"action": "<value#0f456630>\nsearch", "query": "syrup"},
+            )
+        req = urlopen.call_args.args[0]
+        self.assertEqual(req.full_url, "http://phone:8787/search?q=syrup")
+
+    def test_query_without_action_plays_the_song(self):
+        with patch(
+            "cicada_service.urlopen",
+            return_value=self.call_with({"ok": True}),
+        ) as urlopen:
+            cicada_service.request(
+                "http://phone:8787", "t", {"query": "syrup"}
+            )
+        req = urlopen.call_args.args[0]
+        self.assertEqual(req.full_url, "http://phone:8787/play")
+        self.assertEqual(json.loads(req.data.decode("utf-8")), {"query": "syrup"})
+
     def test_bad_arguments_are_rejected_before_any_call(self):
         for arguments in (
             {"action": "search"},
