@@ -92,9 +92,9 @@ def dispatch_get(self, runtime):
         self._send_json(200, nokk_workspace.payload())
         return
     if self.path.split("?", 1)[0] == "/api/cicada/playlists":
-        with runtime.config_lock:
-            base_url = runtime.config.get("cicada_url", "")
-            token = runtime.config.get("cicada_token", "")
+        effective = self._effective_config()
+        base_url = effective.get("cicada_url", "")
+        token = effective.get("cicada_token", "")
         if not base_url or not token:
             self._send_json(400, {
                 "error": "Cicada non è collegato: salva indirizzo e token."
@@ -108,6 +108,7 @@ def dispatch_get(self, runtime):
         self._send_json(200, {"playlists": items})
         return
     if self.path == "/api/config":
+        effective = self._effective_config()
         with runtime.config_lock:
             public_config = {
                 "provider": runtime.config["provider"],
@@ -158,28 +159,27 @@ def dispatch_get(self, runtime):
                     runtime.config.get("home_assistant_url")
                     and runtime.config.get("home_assistant_token")
                 ),
-                "cicada_url": runtime.config.get("cicada_url", ""),
+                "cicada_url": effective.get("cicada_url", ""),
                 "cicada_playlists": list(
-                    runtime.config.get("cicada_playlists") or []
+                    effective.get("cicada_playlists") or []
                 ),
                 "cicada_playlist_modes": dict(
-                    runtime.config.get("cicada_playlist_modes") or {}
+                    effective.get("cicada_playlist_modes") or {}
                 ),
                 "cicada_configured": bool(
-                    runtime.config.get("cicada_url")
-                    and runtime.config.get("cicada_token")
+                    effective.get("cicada_url")
+                    and effective.get("cicada_token")
                 ),
                 "image_base_url": runtime.config.get("image_base_url", ""),
                 "image_model": runtime.config.get("image_model", ""),
                 "image_configured": bool(runtime.config.get("image_model")),
                 "workflows": list(runtime.workflows),
             }
-        effective = self._effective_config()
         public_config.update(
             {
                 key: effective[key]
                 for key in personal_data.PERSONAL_FIELDS
-                if key in effective and key != "api_key"
+                if key in effective and key not in ("api_key", "cicada_token")
             }
         )
         public_config["workspace"] = effective["workspace"]

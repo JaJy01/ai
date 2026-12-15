@@ -40,6 +40,7 @@ PERSONAL_FIELDS = (
     "fallback_provider", "fallback_model",
     "daily_token_budget", "context_token_budget",
     "terminal_enabled", "approval_mode",
+    "cicada_url", "cicada_token", "cicada_playlists", "cicada_playlist_modes",
 )
 
 
