@@ -435,12 +435,15 @@ APP_TOOLS = [
             "brano e comanda la riproduzione (pausa, riprendi, avanti, indietro). "
             "Usalo quando l'utente chiede di mettere musica, cercare una canzone "
             "o riprodurre una playlist in Cicada. Se l'utente dice 'riproduci "
-            "<brano>', chiama subito action=play con query=<brano>. Per "
-            "scegliere tra più risultati usa action=search e poi action=play "
-            "con uri. Per una playlist usa action=playlists e action=play con "
-            "playlist. action è un solo valore esatto dell'enum, senza spazi o "
-            "righe vuote. Se Cicada non è collegato, di' di inserire indirizzo "
-            "e token nelle impostazioni."
+            "<brano>', chiama subito action=play con query=<brano>. Se "
+            "query corrisponde a una playlist salvata dall'utente, Cicada "
+            "riproduce la playlist. Le playlist salvate sono in get_app_data "
+            "sezione settings, campo cicada_playlists. Per scegliere tra più "
+            "risultati usa action=search e poi action=play con uri. Per una "
+            "playlist usa action=playlists e action=play con playlist. "
+            "action è un solo valore esatto, senza spazi o righe vuote. Se "
+            "Cicada non è collegato, di' di inserire indirizzo e token nelle "
+            "impostazioni."
         ),
         "parameters": {
             "type": "object",

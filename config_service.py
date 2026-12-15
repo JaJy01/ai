@@ -116,6 +116,7 @@ def validate_config(
     image_base_url="",
     image_model="",
     image_api_key="",
+    cicada_playlists=None,
 ):
     if wake_window_seconds is None:
         wake_window_seconds = runtime.WAKE_WINDOW_DEFAULT
@@ -165,6 +166,22 @@ def validate_config(
         raise ValueError(
             "Per collegare Cicada servono sia l'indirizzo sia il token."
         )
+    if cicada_playlists is None:
+        cicada_playlists = []
+    if not isinstance(cicada_playlists, (list, tuple)):
+        raise ValueError("Elenco playlist Cicada non valido.")
+    clean_playlists = []
+    for item in cicada_playlists:
+        if not isinstance(item, str):
+            raise ValueError("Elenco playlist Cicada non valido.")
+        name = item.strip()
+        if not name or len(name) > 120 or any(ord(ch) < 32 for ch in name):
+            raise ValueError("Elenco playlist Cicada non valido.")
+        if name not in clean_playlists:
+            clean_playlists.append(name)
+    if len(clean_playlists) > 50:
+        raise ValueError("Troppe playlist Cicada: il massimo è 50.")
+    cicada_playlists = clean_playlists if cicada_url else []
     image_base_url = normalize_base_url(image_base_url)
     if image_model is None:
         image_model = ""
@@ -367,6 +384,7 @@ def validate_config(
         "home_assistant_token": home_assistant_token,
         "cicada_url": cicada_url,
         "cicada_token": cicada_token,
+        "cicada_playlists": cicada_playlists,
         "image_base_url": image_base_url,
         "image_model": image_model,
         "image_api_key": image_api_key,
@@ -410,6 +428,7 @@ def default_config():
         "home_assistant_token": "",
         "cicada_url": "",
         "cicada_token": "",
+        "cicada_playlists": [],
         "image_base_url": "",
         "image_model": "",
         "image_api_key": "",
@@ -475,6 +494,7 @@ def load_config_file():
             home_assistant_token=saved.get("home_assistant_token", ""),
             cicada_url=saved.get("cicada_url", ""),
             cicada_token=saved.get("cicada_token", ""),
+            cicada_playlists=saved.get("cicada_playlists", []),
             image_base_url=saved.get("image_base_url", ""),
             image_model=saved.get("image_model", ""),
             image_api_key=saved.get("image_api_key", ""),
