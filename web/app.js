@@ -4098,26 +4098,63 @@ async function saveEnvironmentVariable(name, value) {
 
 function selectedCicadaPlaylists() {
   return Array.from(
-    cicadaPlaylistsList.querySelectorAll("input[type=checkbox]:checked"),
+    cicadaPlaylistsList.querySelectorAll("input.cicada-pick:checked"),
   ).map((box) => box.value);
 }
 
-function renderCicadaPlaylists(names, selected) {
+function currentCicadaModes() {
+  const modes = {};
+  for (const row of cicadaPlaylistsList.querySelectorAll("[data-playlist]")) {
+    const name = row.dataset.playlist;
+    const shuffle = row.querySelector("input.cicada-shuffle")?.checked === true;
+    const repeat = row.querySelector("select.cicada-repeat")?.value || "off";
+    if (shuffle || repeat !== "off") modes[name] = { shuffle, repeat };
+  }
+  return modes;
+}
+
+function renderCicadaPlaylists(names, selected, modes) {
   const picked = new Set(selected || []);
+  const savedModes = modes || {};
   const all = [...new Set([...(names || []), ...picked])].filter(Boolean);
   cicadaPlaylistsList.replaceChildren();
   if (!all.length) return;
   for (const name of all) {
+    const row = document.createElement("div");
+    row.dataset.playlist = name;
     const label = document.createElement("label");
     label.className = "toggle-label";
     const box = document.createElement("input");
     box.type = "checkbox";
+    box.className = "cicada-pick";
     box.value = name;
     box.checked = picked.has(name);
     const text = document.createElement("span");
     text.textContent = name;
     label.append(box, text);
-    cicadaPlaylistsList.append(label);
+    const shuffleLabel = document.createElement("label");
+    const shuffleBox = document.createElement("input");
+    shuffleBox.type = "checkbox";
+    shuffleBox.className = "cicada-shuffle";
+    shuffleBox.checked = savedModes[name]?.shuffle === true;
+    const shuffleText = document.createElement("span");
+    shuffleText.textContent = "Shuffle";
+    shuffleLabel.append(shuffleBox, shuffleText);
+    const repeatSelect = document.createElement("select");
+    repeatSelect.className = "cicada-repeat";
+    for (const [value, caption] of [
+      ["off", "Ripetizione: no"],
+      ["all", "Ripetizione: playlist"],
+      ["one", "Ripetizione: brano"],
+    ]) {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = caption;
+      repeatSelect.append(option);
+    }
+    repeatSelect.value = savedModes[name]?.repeat || "off";
+    row.append(label, shuffleLabel, repeatSelect);
+    cicadaPlaylistsList.append(row);
   }
 }
 
@@ -4146,7 +4183,11 @@ async function loadConfig() {
   cicadaTokenInput.placeholder = saved.cicada_configured
     ? "Token salvato · lascia vuoto per mantenerlo"
     : "Token mostrato nell'app";
-  renderCicadaPlaylists(saved.cicada_playlists || [], saved.cicada_playlists || []);
+  renderCicadaPlaylists(
+    saved.cicada_playlists || [],
+    saved.cicada_playlists || [],
+    saved.cicada_playlist_modes || {},
+  );
   imageModelInput.value = saved.image_model || "";
   imageBaseUrlInput.value = saved.image_base_url || "";
   syncImageProvider();
@@ -4387,7 +4428,8 @@ cicadaPlaylistsButton?.addEventListener("click", async () => {
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || "Lettura non riuscita.");
     const names = (result.playlists || []).map((item) => item.name);
-    renderCicadaPlaylists(names, selectedCicadaPlaylists());
+    const modes = currentCicadaModes();
+    renderCicadaPlaylists(names, selectedCicadaPlaylists(), modes);
     cicadaPlaylistsStatus.textContent = names.length
       ? `${names.length} playlist trovate. Spunta quelle da riconoscere e salva.`
       : "Nessuna playlist trovata in Cicada.";
@@ -5266,6 +5308,7 @@ settingsForm.addEventListener("submit", async (event) => {
         cicada_url: cicadaUrlInput.value.trim(),
         cicada_token: cicadaTokenInput.value.trim(),
         cicada_playlists: selectedCicadaPlaylists(),
+        cicada_playlist_modes: currentCicadaModes(),
         image_model: imageModelInput.value.trim(),
         image_base_url: imageBaseUrlInput.value.trim(),
         image_api_key: imageApiKeyInput.value.trim(),

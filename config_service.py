@@ -117,6 +117,7 @@ def validate_config(
     image_model="",
     image_api_key="",
     cicada_playlists=None,
+    cicada_playlist_modes=None,
 ):
     if wake_window_seconds is None:
         wake_window_seconds = runtime.WAKE_WINDOW_DEFAULT
@@ -182,6 +183,23 @@ def validate_config(
     if len(clean_playlists) > 50:
         raise ValueError("Troppe playlist Cicada: il massimo è 50.")
     cicada_playlists = clean_playlists if cicada_url else []
+    if cicada_playlist_modes is None:
+        cicada_playlist_modes = {}
+    if not isinstance(cicada_playlist_modes, dict):
+        raise ValueError("Modalità playlist Cicada non valide.")
+    clean_modes = {}
+    for name, mode in cicada_playlist_modes.items():
+        if not isinstance(name, str) or not isinstance(mode, dict):
+            raise ValueError("Modalità playlist Cicada non valide.")
+        if name not in cicada_playlists:
+            continue
+        shuffle = mode.get("shuffle", False)
+        repeat = mode.get("repeat", "off")
+        if not isinstance(shuffle, bool) or repeat not in ("off", "all", "one"):
+            raise ValueError("Modalità playlist Cicada non valide.")
+        if shuffle or repeat != "off":
+            clean_modes[name] = {"shuffle": shuffle, "repeat": repeat}
+    cicada_playlist_modes = clean_modes
     image_base_url = normalize_base_url(image_base_url)
     if image_model is None:
         image_model = ""
@@ -385,6 +403,7 @@ def validate_config(
         "cicada_url": cicada_url,
         "cicada_token": cicada_token,
         "cicada_playlists": cicada_playlists,
+        "cicada_playlist_modes": cicada_playlist_modes,
         "image_base_url": image_base_url,
         "image_model": image_model,
         "image_api_key": image_api_key,
@@ -429,6 +448,7 @@ def default_config():
         "cicada_url": "",
         "cicada_token": "",
         "cicada_playlists": [],
+        "cicada_playlist_modes": {},
         "image_base_url": "",
         "image_model": "",
         "image_api_key": "",
@@ -495,6 +515,7 @@ def load_config_file():
             cicada_url=saved.get("cicada_url", ""),
             cicada_token=saved.get("cicada_token", ""),
             cicada_playlists=saved.get("cicada_playlists", []),
+            cicada_playlist_modes=saved.get("cicada_playlist_modes", {}),
             image_base_url=saved.get("image_base_url", ""),
             image_model=saved.get("image_model", ""),
             image_api_key=saved.get("image_api_key", ""),

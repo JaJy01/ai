@@ -162,6 +162,9 @@ def dispatch_get(self, runtime):
                 "cicada_playlists": list(
                     runtime.config.get("cicada_playlists") or []
                 ),
+                "cicada_playlist_modes": dict(
+                    runtime.config.get("cicada_playlist_modes") or {}
+                ),
                 "cicada_configured": bool(
                     runtime.config.get("cicada_url")
                     and runtime.config.get("cicada_token")

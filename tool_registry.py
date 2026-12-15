@@ -75,13 +75,16 @@ def _tool_cicada(runtime, arguments, user_text):
         base_url = runtime.config.get("cicada_url", "")
         token = runtime.config.get("cicada_token", "")
         playlists = list(runtime.config.get("cicada_playlists") or [])
+        modes = dict(runtime.config.get("cicada_playlist_modes") or {})
     if not base_url or not token:
         raise ValueError(
             "Cicada non è collegato: in Impostazioni → Dati inserisci "
             "indirizzo e token mostrati nell'app (Impostazioni → App → "
             "Assistente)."
         )
-    return cicada_service.request(base_url, token, arguments, playlists=playlists)
+    return cicada_service.request(
+        base_url, token, arguments, playlists=playlists, playlist_modes=modes
+    )
 
 
 @_tool("godseye")
@@ -109,6 +112,7 @@ def _tool_get_app_data(runtime, arguments, user_text):
                     "provider", "model", "base_url", "terminal_enabled",
                     "approval_mode", "wake_phrase", "transcribe_model", "wake_window_seconds", "tts_auto_play",
                     "notifications_enabled", "cicada_playlists",
+                    "cicada_playlist_modes",
                 )
             }
             safe_config["configured"] = bool(runtime.config["api_key"])

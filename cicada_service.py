@@ -12,8 +12,9 @@ from urllib.request import Request, urlopen
 
 ACTIONS = (
     "status", "search", "play", "playlists", "playlist",
-    "pause", "resume", "next", "previous",
+    "pause", "resume", "next", "previous", "shuffle", "repeat",
 )
+REPEATS = ("off", "all", "one")
 
 
 WRAPPER = re.compile(r"</?[A-Za-z][\w.-]*#[^>]*>")
@@ -71,7 +72,49 @@ def list_playlists(base_url, token):
     return result
 
 
-def request(base_url, token, arguments, playlists=()):
+def parse_flag(value):
+    """True or False from a real boolean or a spoken word; None when unclear."""
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        word = clean_text(value).casefold()
+        if word in ("on", "true", "si", "sì", "yes", "1", "attiva", "attivo"):
+            return True
+        if word in ("off", "false", "no", "0", "disattiva", "spento"):
+            return False
+    return None
+
+
+def parse_repeat(value):
+    """One of off, all, one from a value or a spoken word; None when unclear."""
+    if isinstance(value, bool):
+        return "all" if value else "off"
+    if not isinstance(value, str):
+        return None
+    word = clean_text(value).casefold()
+    if word in ("off", "no", "none", "0"):
+        return "off"
+    if word in ("all", "playlist", "context", "tutto", "tutti", "1"):
+        return "all"
+    if word in ("one", "track", "song", "brano", "canzone", "2"):
+        return "one"
+    if word in REPEATS:
+        return word
+    return None
+
+
+def playlist_mode(playlists, modes, name):
+    """Saved shuffle and repeat for a playlist name (case-insensitive)."""
+    wanted = clean_text(name).casefold()
+    for item in playlists or ():
+        if isinstance(item, str) and item.casefold() == wanted:
+            saved = (modes or {}).get(item)
+            if isinstance(saved, dict):
+                return saved
+    return {}
+
+
+def request(base_url, token, arguments, playlists=(), playlist_modes=None):
     action = normalize_action(arguments.get("action"))
     if action is None and any(
         isinstance(arguments.get(key), str) and arguments.get(key).strip()
@@ -117,7 +160,32 @@ def request(base_url, token, arguments, playlists=()):
             payload["index"] = index
         if not payload:
             raise ValueError("Indica una playlist, un brano da cercare o un uri.")
+        saved = playlist_mode(playlists, playlist_modes, payload.get("playlist", ""))
+        shuffle = parse_flag(arguments.get("shuffle"))
+        if shuffle is None and isinstance(saved.get("shuffle"), bool):
+            shuffle = saved["shuffle"]
+        if shuffle is not None:
+            payload["shuffle"] = shuffle
+        repeat = parse_repeat(arguments.get("repeat"))
+        if repeat is None and saved.get("repeat") in REPEATS:
+            repeat = saved["repeat"]
+        if repeat is not None:
+            payload["repeat"] = repeat
         return call(base_url, token, "POST", "/play", payload)
+    if action == "shuffle":
+        on = parse_flag(
+            arguments.get("shuffle", arguments.get("value", arguments.get("on")))
+        )
+        if on is None:
+            raise ValueError("Di' se attivare (on) o spegnere (off) lo shuffle.")
+        return call(base_url, token, "POST", "/shuffle", {"on": on})
+    if action == "repeat":
+        mode = parse_repeat(
+            arguments.get("repeat", arguments.get("mode", arguments.get("value")))
+        )
+        if mode is None:
+            raise ValueError("Scegli la ripetizione: off, all o one.")
+        return call(base_url, token, "POST", "/repeat", {"mode": mode})
     if action in ("pause", "resume", "next", "previous"):
         return call(base_url, token, "POST", "/" + action, {})
     raise ValueError(
