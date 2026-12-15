@@ -132,7 +132,7 @@ class CicadaServiceTests(unittest.TestCase):
     def test_wrapped_query_is_cleaned_before_search_and_play(self):
         with patch(
             "cicada_service.urlopen",
-            return_value=self.call_with({"ok": True}),
+            side_effect=lambda *a, **k: self.call_with({"ok": True}),
         ) as urlopen:
             cicada_service.request(
                 "http://phone:8787", "t",
