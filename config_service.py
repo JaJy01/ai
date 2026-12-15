@@ -111,6 +111,8 @@ def validate_config(
     briefing_time="07:00",
     home_assistant_url="",
     home_assistant_token="",
+    cicada_url="",
+    cicada_token="",
     image_base_url="",
     image_model="",
     image_api_key="",
@@ -142,6 +144,26 @@ def validate_config(
     if bool(home_assistant_url) != bool(home_assistant_token):
         raise ValueError(
             "Per collegare Home Assistant servono sia l'indirizzo sia il token."
+        )
+    if cicada_url is None:
+        cicada_url = ""
+    if cicada_token is None:
+        cicada_token = ""
+    if not isinstance(cicada_url, str) or not isinstance(cicada_token, str):
+        raise ValueError("Collegamento Cicada non valido.")
+    cicada_url = cicada_url.strip().rstrip("/")
+    cicada_token = cicada_token.strip()
+    if len(cicada_url) > 300 or len(cicada_token) > 200:
+        raise ValueError("Collegamento Cicada non valido.")
+    if cicada_url and not re.fullmatch(
+        r"https?://[A-Za-z0-9.-]+(:\d{1,5})?", cicada_url
+    ):
+        raise ValueError(
+            "L'indirizzo di Cicada deve essere http:// o https:// con l'IP del telefono."
+        )
+    if bool(cicada_url) != bool(cicada_token):
+        raise ValueError(
+            "Per collegare Cicada servono sia l'indirizzo sia il token."
         )
     image_base_url = normalize_base_url(image_base_url)
     if image_model is None:
@@ -343,6 +365,8 @@ def validate_config(
         "briefing_time": briefing_time,
         "home_assistant_url": home_assistant_url,
         "home_assistant_token": home_assistant_token,
+        "cicada_url": cicada_url,
+        "cicada_token": cicada_token,
         "image_base_url": image_base_url,
         "image_model": image_model,
         "image_api_key": image_api_key,
@@ -384,6 +408,8 @@ def default_config():
         "briefing_time": runtime.BRIEFING_DEFAULT_TIME,
         "home_assistant_url": "",
         "home_assistant_token": "",
+        "cicada_url": "",
+        "cicada_token": "",
         "image_base_url": "",
         "image_model": "",
         "image_api_key": "",
@@ -447,6 +473,8 @@ def load_config_file():
             briefing_time=saved.get("briefing_time", runtime.BRIEFING_DEFAULT_TIME),
             home_assistant_url=saved.get("home_assistant_url", ""),
             home_assistant_token=saved.get("home_assistant_token", ""),
+            cicada_url=saved.get("cicada_url", ""),
+            cicada_token=saved.get("cicada_token", ""),
             image_base_url=saved.get("image_base_url", ""),
             image_model=saved.get("image_model", ""),
             image_api_key=saved.get("image_api_key", ""),

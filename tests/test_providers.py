@@ -127,7 +127,7 @@ class ProviderTests(unittest.TestCase):
                     "claude_plugin", "godseye", "world_view",
                     "web_search",
                     "fetch_url",
-                    "google_calendar", "home_assistant", "generate_image",
+                    "google_calendar", "home_assistant", "cicada", "generate_image",
                     "export_file", "ask_bot",
                     "list_repository_files", "read_repository_file",
                     "create_pull_request",

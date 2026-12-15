@@ -8,6 +8,7 @@ import json
 import re
 
 import bots
+import cicada_service
 
 
 TOOL_HANDLERS = {}
@@ -66,6 +67,20 @@ def _tool_home_assistant(runtime, arguments, user_text):
 @_tool("world_view")
 def _tool_world_view(runtime, arguments, user_text):
     return runtime.world_view(arguments)
+
+
+@_tool("cicada")
+def _tool_cicada(runtime, arguments, user_text):
+    with runtime.config_lock:
+        base_url = runtime.config.get("cicada_url", "")
+        token = runtime.config.get("cicada_token", "")
+    if not base_url or not token:
+        raise ValueError(
+            "Cicada non è collegato: in Impostazioni → Dati inserisci "
+            "indirizzo e token mostrati nell'app (Impostazioni → App → "
+            "Assistente)."
+        )
+    return cicada_service.request(base_url, token, arguments)
 
 
 @_tool("godseye")

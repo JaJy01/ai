@@ -21,6 +21,7 @@ LEAF_MODULES = (
     "bots.py",
     "env_service.py",
     "home_assistant_service.py",
+    "cicada_service.py",
     "image_service.py",
     "camera_service.py",
     "chat_context.py",
@@ -76,7 +77,7 @@ class ArchitectureTests(unittest.TestCase):
 
     def test_tool_registry_exposes_the_expected_tools(self):
         expected = {
-            "claude_plugin", "control_machine", "world_view", "godseye",
+            "claude_plugin", "control_machine", "world_view", "godseye", "cicada",
             "save_timetable", "get_app_data", "manage_planner_item",
             "list_repository_files", "read_repository_file",
             "create_pull_request", "web_search", "google_search",
