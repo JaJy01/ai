@@ -183,6 +183,80 @@ class CicadaServiceTests(unittest.TestCase):
             json.loads(req.data.decode("utf-8")), {"playlist": "Auto"}
         )
 
+    def test_saved_playlist_modes_are_sent_with_play(self):
+        with patch(
+            "cicada_service.urlopen",
+            return_value=self.call_with({"ok": True}),
+        ) as urlopen:
+            cicada_service.request(
+                "http://phone:8787", "t",
+                {"action": "play", "query": "<value#x>auto</value#x>"},
+                playlists=["Auto"],
+                playlist_modes={"Auto": {"shuffle": True, "repeat": "all"}},
+            )
+        req = urlopen.call_args.args[0]
+        self.assertEqual(req.full_url, "http://phone:8787/play")
+        self.assertEqual(
+            json.loads(req.data.decode("utf-8")),
+            {"playlist": "Auto", "shuffle": True, "repeat": "all"},
+        )
+
+    def test_play_arguments_override_saved_modes(self):
+        with patch(
+            "cicada_service.urlopen",
+            return_value=self.call_with({"ok": True}),
+        ) as urlopen:
+            cicada_service.request(
+                "http://phone:8787", "t",
+                {"action": "play", "playlist": "Auto", "shuffle": False, "repeat": "one"},
+                playlists=["Auto"],
+                playlist_modes={"Auto": {"shuffle": True, "repeat": "all"}},
+            )
+        payload = json.loads(urlopen.call_args.args[0].data.decode("utf-8"))
+        self.assertEqual(
+            payload,
+            {"playlist": "Auto", "shuffle": False, "repeat": "one"},
+        )
+
+    def test_shuffle_and_repeat_actions(self):
+        with patch(
+            "cicada_service.urlopen",
+            side_effect=lambda *a, **k: self.call_with({"ok": True}),
+        ) as urlopen:
+            cicada_service.request(
+                "http://phone:8787", "t", {"action": "shuffle", "shuffle": "on"}
+            )
+            req = urlopen.call_args.args[0]
+            self.assertEqual(req.full_url, "http://phone:8787/shuffle")
+            self.assertEqual(req.get_method(), "POST")
+            self.assertEqual(json.loads(req.data.decode("utf-8")), {"on": True})
+            cicada_service.request(
+                "http://phone:8787", "t", {"action": "repeat", "repeat": "brano"}
+            )
+            req = urlopen.call_args.args[0]
+            self.assertEqual(req.full_url, "http://phone:8787/repeat")
+            self.assertEqual(json.loads(req.data.decode("utf-8")), {"mode": "one"})
+            cicada_service.request(
+                "http://phone:8787", "t", {"action": "repeat", "repeat": "playlist"}
+            )
+            self.assertEqual(
+                json.loads(urlopen.call_args.args[0].data.decode("utf-8")),
+                {"mode": "all"},
+            )
+
+    def test_bad_shuffle_or_repeat_are_rejected(self):
+        for arguments in (
+            {"action": "shuffle"},
+            {"action": "shuffle", "shuffle": "forse"},
+            {"action": "repeat"},
+            {"action": "repeat", "repeat": "sempre"},
+        ):
+            with self.subTest(arguments=arguments):
+                with patch("cicada_service.urlopen") as urlopen:
+                    with self.assertRaises(ValueError):
+                        cicada_service.request("http://phone:8787", "t", arguments)
+                urlopen.assert_not_called()
+
     def test_query_not_saved_stays_a_song(self):
         with patch(
             "cicada_service.urlopen",
@@ -260,8 +334,27 @@ class CicadaConfigTests(unittest.TestCase):
                 cicada_url="http://192.168.1.10:8787",
                 cicada_token="abc",
                 cicada_playlists=[" Auto ", "Auto", "Palestra"],
+                cicada_playlist_modes={
+                    "Auto": {"shuffle": True, "repeat": "all"},
+                    "Palestra": {"shuffle": False, "repeat": "off"},
+                    "Non salvata": {"shuffle": True, "repeat": "all"},
+                },
             )
             self.assertEqual(with_lists["cicada_playlists"], ["Auto", "Palestra"])
+            self.assertEqual(
+                with_lists["cicada_playlist_modes"],
+                {"Auto": {"shuffle": True, "repeat": "all"}},
+            )
+            for bad_modes in ("Auto", {"Auto": {"shuffle": "sì"}}, {"Auto": {"repeat": "x"}}, {"Auto": 1}):
+                with self.subTest(bad_modes=bad_modes):
+                    with self.assertRaises(ValueError):
+                        app.validate_config(
+                            **base,
+                            cicada_url="http://192.168.1.10:8787",
+                            cicada_token="abc",
+                            cicada_playlists=["Auto"],
+                            cicada_playlist_modes=bad_modes,
+                        )
             self.assertEqual(
                 app.validate_config(**base)["cicada_playlists"], []
             )

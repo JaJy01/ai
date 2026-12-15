@@ -443,7 +443,11 @@ APP_TOOLS = [
             "playlist usa action=playlists e action=play con playlist. "
             "action è un solo valore esatto, senza spazi o righe vuote. Se "
             "Cicada non è collegato, di' di inserire indirizzo e token nelle "
-            "impostazioni."
+            "impostazioni. Per lo shuffle usa action=shuffle con shuffle true o "
+            "false; per la ripetizione usa action=repeat con repeat off, all "
+            "(tutta la playlist) o one (solo il brano). In action=play puoi "
+            "passare shuffle e repeat per quella riproduzione: se mancano e "
+            "la playlist è salvata, NOKK usa le sue impostazioni."
         ),
         "parameters": {
             "type": "object",
@@ -452,8 +456,9 @@ APP_TOOLS = [
                     "type": "string",
                     "description": (
                         "Azione esatta, una tra: status, search, play, "
-                        "playlists, playlist, pause, resume, next, previous. "
-                        "Scrivi solo la parola, senza tag o virgolette."
+                        "playlists, playlist, pause, resume, next, previous, "
+                        "shuffle, repeat. Scrivi solo la parola, senza tag o "
+                        "virgolette."
                     ),
                 },
                 "query": {
@@ -481,6 +486,20 @@ APP_TOOLS = [
                 "limit": {
                     "type": "integer",
                     "description": "Quanti risultati restituire nella ricerca (1-30).",
+                },
+                "shuffle": {
+                    "type": "boolean",
+                    "description": (
+                        "In play o shuffle: true attiva lo shuffle, false "
+                        "lo spegne."
+                    ),
+                },
+                "repeat": {
+                    "type": "string",
+                    "description": (
+                        "In play o repeat: off, all (tutta la playlist) o "
+                        "one (solo il brano)."
+                    ),
                 },
             },
             "required": ["action"],

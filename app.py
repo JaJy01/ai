@@ -6199,7 +6199,7 @@ class AppHandler(BaseHTTPRequestHandler):
                 )
             ),
             cicada_url=data.get("cicada_url", current_config.get("cicada_url", "")),
-            cicada_token=("" if not str(data.get("cicada_url", current_config.get("cicada_url", ""))).strip() else (data.get("cicada_token") or current_config.get("cicada_token", ""))), cicada_playlists=data.get("cicada_playlists", current_config.get("cicada_playlists", [])),
+            cicada_token=("" if not str(data.get("cicada_url", current_config.get("cicada_url", ""))).strip() else (data.get("cicada_token") or current_config.get("cicada_token", ""))), cicada_playlists=data.get("cicada_playlists", current_config.get("cicada_playlists", [])), cicada_playlist_modes=data.get("cicada_playlist_modes", current_config.get("cicada_playlist_modes", {})),
             image_base_url=data.get(
                 "image_base_url", current_config.get("image_base_url", "")
             ),
