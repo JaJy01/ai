@@ -2444,6 +2444,7 @@ class AppRouteTests(unittest.TestCase):
             "cicada_token": "",
             "cicada_playlists": [],
             "cicada_playlist_modes": {},
+            "cicada_aliases": {},
             "image_base_url": "",
             "image_model": "",
             "image_api_key": "",

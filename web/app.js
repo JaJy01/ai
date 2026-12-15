@@ -4113,9 +4113,20 @@ function currentCicadaModes() {
   return modes;
 }
 
-function renderCicadaPlaylists(names, selected, modes) {
+function currentCicadaAliases() {
+  const aliases = {};
+  for (const row of cicadaPlaylistsList.querySelectorAll("[data-playlist]")) {
+    const name = row.dataset.playlist;
+    const alias = row.querySelector("input.cicada-alias")?.value.trim();
+    if (alias) aliases[alias] = name;
+  }
+  return aliases;
+}
+
+function renderCicadaPlaylists(names, selected, modes, aliases) {
   const picked = new Set(selected || []);
   const savedModes = modes || {};
+  const savedAliases = aliases || {};
   const all = [...new Set([...(names || []), ...picked])].filter(Boolean);
   cicadaPlaylistsList.replaceChildren();
   if (!all.length) return;
@@ -4153,7 +4164,11 @@ function renderCicadaPlaylists(names, selected, modes) {
       repeatSelect.append(option);
     }
     repeatSelect.value = savedModes[name]?.repeat || "off";
-    row.append(label, shuffleLabel, repeatSelect);
+    const aliasInput = document.createElement("input");
+    aliasInput.className = "cicada-alias";
+    aliasInput.placeholder = "Parola chiave (es. gym)";
+    aliasInput.value = Object.keys(savedAliases).find((key) => savedAliases[key] === name) || "";
+    row.append(label, shuffleLabel, repeatSelect, aliasInput);
     cicadaPlaylistsList.append(row);
   }
 }
@@ -4187,6 +4202,7 @@ async function loadConfig() {
     saved.cicada_playlists || [],
     saved.cicada_playlists || [],
     saved.cicada_playlist_modes || {},
+    saved.cicada_aliases || {},
   );
   imageModelInput.value = saved.image_model || "";
   imageBaseUrlInput.value = saved.image_base_url || "";
@@ -4429,7 +4445,7 @@ cicadaPlaylistsButton?.addEventListener("click", async () => {
     if (!response.ok) throw new Error(result.error || "Lettura non riuscita.");
     const names = (result.playlists || []).map((item) => item.name);
     const modes = currentCicadaModes();
-    renderCicadaPlaylists(names, selectedCicadaPlaylists(), modes);
+    renderCicadaPlaylists(names, selectedCicadaPlaylists(), modes, currentCicadaAliases());
     cicadaPlaylistsStatus.textContent = names.length
       ? `${names.length} playlist trovate. Spunta quelle da riconoscere e salva.`
       : "Nessuna playlist trovata in Cicada.";
@@ -5309,6 +5325,7 @@ settingsForm.addEventListener("submit", async (event) => {
         cicada_token: cicadaTokenInput.value.trim(),
         cicada_playlists: selectedCicadaPlaylists(),
         cicada_playlist_modes: currentCicadaModes(),
+        cicada_aliases: currentCicadaAliases(),
         image_model: imageModelInput.value.trim(),
         image_base_url: imageBaseUrlInput.value.trim(),
         image_api_key: imageApiKeyInput.value.trim(),

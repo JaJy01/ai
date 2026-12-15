@@ -17,6 +17,7 @@ import threading
 import uuid
 
 import bots
+import cicada_service
 
 runtime = None
 
@@ -1082,6 +1083,9 @@ def telegram_reply(text, now=None):
     command = head.split("@", 1)[0].casefold()
     rest = rest.strip()
     now = now or _now()
+    music = cicada_service.telegram_reply(body, runtime)
+    if music is not None:
+        return music
     if command == "/nota":
         if not rest:
             return "Scrivi così: /nota Testo della nota #tag"
