@@ -1717,7 +1717,100 @@ def _rewrite_html(data, prefix, port=0):
     return text.encode("utf-8")
 
 
+def _forward_websocket(handler, runtime, method, port, upstream_path):
+    """Inoltra una connessione WebSocket (upgrade) verso l'app locale."""
+    original_origin = handler.headers.get("Origin")
+    header_items = []
+    for key, value in handler.headers.items():
+        lowered = key.lower()
+        if lowered == "host":
+            continue
+        if lowered in HOP_BY_HOP_HEADERS:
+            if lowered in ("connection", "upgrade"):
+                header_items.append((key, value))
+            continue
+        if lowered in ("x-forwarded-host",):
+            continue
+        header_items.append((key, value))
+    header_items.append(("Host", f"127.0.0.1:{int(port)}"))
+    if original_origin:
+        header_items = [
+            (key, value) for key, value in header_items
+            if key.lower() != "origin"
+        ]
+        header_items.append(("Origin", f"http://localhost:{int(port)}"))
+    request_bytes = (f"{method} {upstream_path} HTTP/1.1\r\n").encode("ascii")
+    for key, value in header_items:
+        request_bytes += f"{key}: {value}\r\n".encode("latin-1", errors="replace")
+    request_bytes += b"\r\n"
+    try:
+        upstream = socket.create_connection(
+            ("127.0.0.1", int(port)), timeout=10,
+        )
+    except (OSError, socket.error) as error:
+        _proxy_error(
+            handler, 502,
+            f"L'app su 127.0.0.1:{port} non risponde: {error}",
+        )
+        return True
+    handler.close_connection = True
+    try:
+        upstream.sendall(request_bytes)
+        buffer = b""
+        while b"\r\n\r\n" not in buffer:
+            chunk = upstream.recv(4096)
+            if not chunk:
+                break
+            buffer += chunk
+        if b"\r\n\r\n" not in buffer:
+            _proxy_error(handler, 502, "Risposta non valida dall'app.")
+            return True
+        header_bytes, leftover = buffer.split(b"\r\n\r\n", 1)
+        handler.wfile.write(header_bytes + b"\r\n\r\n")
+        if leftover:
+            handler.wfile.write(leftover)
+        handler.wfile.flush()
+        client = handler.request
+        client.settimeout(None)
+        upstream.settimeout(None)
+        import select as _select
+        sockets = [client, upstream]
+        while True:
+            readable, _, exceptional = _select.select(sockets, [], sockets, 1)
+            if exceptional:
+                break
+            progressed = False
+            for sock in readable:
+                other = upstream if sock is client else client
+                try:
+                    data = sock.recv(65536)
+                except OSError:
+                    data = b""
+                if not data:
+                    return True
+                try:
+                    other.sendall(data)
+                except OSError:
+                    return True
+                progressed = True
+            if not progressed and not readable:
+                continue
+    except (BrokenPipeError, ConnectionResetError, OSError):
+        pass
+    finally:
+        try:
+            upstream.close()
+        except OSError:
+            pass
+    return True
+
+
 def _forward(handler, runtime, method, port, upstream_path, prefix=""):
+    upgrade = handler.headers.get("Upgrade")
+    if isinstance(upgrade, str) and "websocket" in upgrade.lower():
+        return _forward_websocket(
+            handler, runtime, method, port, upstream_path,
+        )
     original_origin = handler.headers.get("Origin")
     original_referer = handler.headers.get("Referer")
     headers = {}
