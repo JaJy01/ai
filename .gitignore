@@ -9,3 +9,6 @@ telegram.json
 google_calendar.json
 planner.json
 nokk-auth.json
+local_apps.json
+local_apps/
+local_apps_logs/

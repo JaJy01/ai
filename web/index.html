@@ -607,6 +607,9 @@
                   <label for="github-report-time">Ora del report GitHub</label>
                   <input id="github-report-time" name="github_report_time" type="time" value="09:00" step="60">
                   <p class="field-help">Ogni settimana NOKK cerca su GitHub almeno 10 repository interessanti (app Android, tool MCP, automazioni) e li invia su Telegram. Da Telegram: /github per il report subito, /github stato, /github off.</p>
+                  <label for="public-url">App locali · indirizzo pubblico di NOKK</label>
+                  <input id="public-url" name="public_url" type="url" maxlength="300" placeholder="https://nokk.dpdns.org">
+                  <p class="field-help">Dominio del tunnel Cloudflare che porta a NOKK. Le app locali si aprono su &lt;indirizzo&gt;/proxy/&lt;porta&gt;/ (serve il login di NOKK). Per aprirle anche su &lt;nome&gt;.&lt;dominio&gt; aggiungi la regola wildcard nel tunnel. In chat chiedi a NOKK di installare un'app locale: legge il README, la avvia, la testa e ti dà l'indirizzo.</p>
                   <label class="toggle-label" for="alerts-enabled">
                     <input id="alerts-enabled" name="alerts_enabled" type="checkbox">
                     <span>Avvisami su Telegram se la macchina è sotto pressione</span>

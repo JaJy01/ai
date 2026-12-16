@@ -9,6 +9,7 @@ import re
 
 import bots
 import cicada_service
+import local_apps_service
 import personal_data
 
 
@@ -329,6 +330,11 @@ def _tool_web_search(runtime, arguments, user_text):
 @_tool("ask_bot")
 def _tool_ask_bot(runtime, arguments, user_text):
     return bots.ask_bot(runtime, arguments)
+
+
+@_tool("local_apps")
+def _tool_local_apps(runtime, arguments, user_text):
+    return local_apps_service.run_action(runtime, arguments, user_text)
 
 
 def execute_app_tool(runtime, name, arguments, user_text=None):

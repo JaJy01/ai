@@ -620,6 +620,98 @@ APP_TOOLS = [
             "additionalProperties": False,
         },
     },
+    {
+        "name": "local_apps",
+        "description": (
+            "Installa e gestisce app in esecuzione su localhost e i loro "
+            "indirizzi pubblici attraverso il tunnel di NOKK. Usalo SOLO "
+            "quando l'utente chiede esplicitamente di installare, avviare, "
+            "fermare, rimuovere o testare un'app locale, di conoscere o "
+            "registrare l'indirizzo di un'app locale già attiva, di leggere "
+            "il README di un'app installata o di integrare un server MCP. "
+            "Non usarlo per domande generiche e non inventare risultati: "
+            "riporta URL, stato, output e errori restituiti dallo strumento. "
+            "action=install accetta source (owner/repo GitHub, URL git o "
+            "cartella locale), name, port, start_command e wait; scarica "
+            "l'app in local_apps/, legge il README, rileva come avviarla, "
+            "installa le dipendenze, la avvia su 127.0.0.1 e verifica che "
+            "risponda. Il risultato contiene local_url, path_url "
+            "(<indirizzo pubblico>/proxy/<porta>/, funziona subito), "
+            "host_url (<nome>.<dominio>/?nokk_token=..., richiede la regola "
+            "wildcard nel tunnel), test, readme_summary e mcp_candidates. "
+            "Se l'installazione automatica non riesce, leggi l'errore: puoi "
+            "riprovare con start_command esplicito o usare il terminale. "
+            "action=list mostra le app; start, stop, restart, remove, logs, "
+            "test, readme e mcp_discover accettano name. action=register "
+            "registra un'app già in ascolto su una porta (port, name) e "
+            "restituisce gli indirizzi. action=mcp_add aggiunge un server "
+            "MCP a NOKK e lo prova: usa name (app) e server_name per "
+            "prendere un candidato dal README, oppure command, args, env e "
+            "server_name per uno esplicito. Dopo install, di' sempre "
+            "all'utente l'indirizzo da aprire e se il test è riuscito."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "enum": [
+                        "list", "install", "register", "start", "stop",
+                        "restart", "remove", "logs", "test", "readme",
+                        "mcp_discover", "mcp_add",
+                    ],
+                },
+                "source": {
+                    "type": "string",
+                    "description": (
+                        "Per install: owner/repo GitHub, URL git https:// o "
+                        "percorso assoluto di una cartella locale."
+                    ),
+                },
+                "name": {
+                    "type": "string",
+                    "description": "Nome dell'app (o dell'app da gestire).",
+                },
+                "port": {
+                    "type": "integer",
+                    "minimum": 1024,
+                    "maximum": 65535,
+                    "description": "Porta locale per install o register.",
+                },
+                "start_command": {
+                    "type": "string",
+                    "description": (
+                        "Per install: comando esplicito per avviare l'app, "
+                        "se il rilevamento automatico non basta. La porta "
+                        "scelta è nella variabile d'ambiente PORT."
+                    ),
+                },
+                "wait": {
+                    "type": "integer",
+                    "description": "Secondi di attesa perché l'app risponda (3-180).",
+                },
+                "server_name": {
+                    "type": "string",
+                    "description": "Per mcp_add: nome del server MCP.",
+                },
+                "command": {
+                    "type": "string",
+                    "description": "Per mcp_add esplicito: comando del server MCP.",
+                },
+                "args": {
+                    "type": ["array", "string"],
+                    "items": {"type": "string"},
+                    "description": "Per mcp_add: argomenti del server MCP.",
+                },
+                "env": {
+                    "type": "object",
+                    "description": "Per mcp_add: variabili d'ambiente del server MCP.",
+                },
+            },
+            "required": ["action"],
+            "additionalProperties": False,
+        },
+    },
 ]
 SELF_UPDATE_TOOLS = [
     {

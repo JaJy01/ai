@@ -7,12 +7,15 @@ import time
 from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlsplit
 
+import local_apps_service
 import nokk_workspace
 from bot_routes import handle_bot_pipelines, handle_bots
 from image_routes import test_image_provider
 
 
 def dispatch_post(self, runtime):
+    if local_apps_service.intercept(self, runtime):
+        return
     if not self._require_web_auth():
         return
     if self.path.startswith(runtime.API_PREFIX):

@@ -176,7 +176,7 @@ from config_service import (
 import background_jobs
 import bots
 import bot_pipelines
-import camera_service
+import camera_service, local_apps_service
 import nokk_workspace
 import globe_service
 import google_calendar
@@ -189,7 +189,7 @@ import weather_service
 
 for _feature_module in (
     bots, bot_pipelines, camera_service, globe_service, google_calendar,
-    background_jobs, nokk_workspace, personal_data, planner_scope, request_state,
+    background_jobs, local_apps_service, nokk_workspace, personal_data, planner_scope, request_state,
     user_state,
     config_service, provider_service, search_service, telegram_service, weather_service,
 ):
@@ -5877,7 +5877,7 @@ class AppHandler(BaseHTTPRequestHandler):
             raise ValueError("Il corpo della richiesta deve essere JSON valido.") from None
 
     def do_OPTIONS(self):
-        if not self._require_web_auth():
+        if local_apps_service.intercept(self, _runtime()) or not self._require_web_auth():
             return
         if self.path.startswith(API_PREFIX):
             self.send_response(204)
@@ -5895,7 +5895,7 @@ class AppHandler(BaseHTTPRequestHandler):
 
 
     def do_GET(self):
-        if not self._require_web_auth():
+        if local_apps_service.intercept(self, _runtime()) or not self._require_web_auth():
             return
         token = request_state.bind(personal_data.data_username(self._current_user()))
         try:
@@ -6398,7 +6398,7 @@ class AppHandler(BaseHTTPRequestHandler):
                 )
             ),
             cicada_url=data.get("cicada_url", current_config.get("cicada_url", "")),
-            cicada_token=("" if not str(data.get("cicada_url", current_config.get("cicada_url", ""))).strip() else (data.get("cicada_token") or current_config.get("cicada_token", ""))), cicada_playlists=data.get("cicada_playlists", current_config.get("cicada_playlists", [])), cicada_playlist_modes=data.get("cicada_playlist_modes", current_config.get("cicada_playlist_modes", {})), cicada_aliases=data.get("cicada_aliases", current_config.get("cicada_aliases", {})), circolari_url=data.get("circolari_url", current_config.get("circolari_url", "https://www.pacinotti.edu.it/circolare/")), circolari_enabled=data.get("circolari_enabled", current_config.get("circolari_enabled", True)), github_report_enabled=data.get("github_report_enabled", current_config.get("github_report_enabled", True)), github_report_day=data.get("github_report_day", current_config.get("github_report_day", 6)), github_report_time=data.get("github_report_time", current_config.get("github_report_time", "09:00")),
+            cicada_token=("" if not str(data.get("cicada_url", current_config.get("cicada_url", ""))).strip() else (data.get("cicada_token") or current_config.get("cicada_token", ""))), cicada_playlists=data.get("cicada_playlists", current_config.get("cicada_playlists", [])), cicada_playlist_modes=data.get("cicada_playlist_modes", current_config.get("cicada_playlist_modes", {})), cicada_aliases=data.get("cicada_aliases", current_config.get("cicada_aliases", {})), circolari_url=data.get("circolari_url", current_config.get("circolari_url", "https://www.pacinotti.edu.it/circolare/")), circolari_enabled=data.get("circolari_enabled", current_config.get("circolari_enabled", True)), github_report_enabled=data.get("github_report_enabled", current_config.get("github_report_enabled", True)), github_report_day=data.get("github_report_day", current_config.get("github_report_day", 6)), github_report_time=data.get("github_report_time", current_config.get("github_report_time", "09:00")), public_url=data.get("public_url", current_config.get("public_url", "https://nokk.dpdns.org")),
             image_base_url=data.get(
                 "image_base_url", current_config.get("image_base_url", "")
             ),

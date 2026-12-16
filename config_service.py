@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 
 import circolari_service
+import local_apps_service
 
 
 runtime = None
@@ -126,6 +127,7 @@ def validate_config(
     github_report_enabled=None,
     github_report_day=None,
     github_report_time=None,
+    public_url=None,
 ):
     if wake_window_seconds is None:
         wake_window_seconds = runtime.WAKE_WINDOW_DEFAULT
@@ -262,6 +264,7 @@ def validate_config(
     ):
         raise ValueError("Ora del report GitHub non valida: usa HH:MM.")
     github_report_time = github_report_time.strip()
+    public_url = local_apps_service.validate_public_url(public_url)
     image_base_url = normalize_base_url(image_base_url)
     if image_model is None:
         image_model = ""
@@ -472,6 +475,7 @@ def validate_config(
         "github_report_enabled": github_report_enabled,
         "github_report_day": github_report_day,
         "github_report_time": github_report_time,
+        "public_url": public_url,
         "image_base_url": image_base_url,
         "image_model": image_model,
         "image_api_key": image_api_key,
@@ -523,6 +527,7 @@ def default_config():
         "github_report_enabled": True,
         "github_report_day": 6,
         "github_report_time": "09:00",
+        "public_url": local_apps_service.DEFAULT_PUBLIC_URL,
         "image_base_url": "",
         "image_model": "",
         "image_api_key": "",
@@ -596,6 +601,7 @@ def load_config_file():
             github_report_enabled=saved.get("github_report_enabled", True),
             github_report_day=saved.get("github_report_day", 6),
             github_report_time=saved.get("github_report_time", "09:00"),
+            public_url=saved.get("public_url", local_apps_service.DEFAULT_PUBLIC_URL),
             image_base_url=saved.get("image_base_url", ""),
             image_model=saved.get("image_model", ""),
             image_api_key=saved.get("image_api_key", ""),

@@ -224,6 +224,7 @@ const circolariUrlInput = document.querySelector("#circolari-url");
 const githubReportEnabledInput = document.querySelector("#github-report-enabled");
 const githubReportDayInput = document.querySelector("#github-report-day");
 const githubReportTimeInput = document.querySelector("#github-report-time");
+const publicUrlInput = document.querySelector("#public-url");
 const imageProviderSelect = document.querySelector("#image-provider");
 const imageModelInput = document.querySelector("#image-model");
 const imageModelHelp = document.querySelector("#image-model-help");
@@ -4209,6 +4210,7 @@ async function loadConfig() {
   githubReportEnabledInput.checked = saved.github_report_enabled !== false;
   githubReportDayInput.value = String(saved.github_report_day ?? 6);
   githubReportTimeInput.value = saved.github_report_time || "09:00";
+  if (publicUrlInput) publicUrlInput.value = saved.public_url || "https://nokk.dpdns.org";
   renderCicadaPlaylists(
     saved.cicada_playlists || [],
     saved.cicada_playlists || [],
@@ -5342,6 +5344,7 @@ settingsForm.addEventListener("submit", async (event) => {
         github_report_enabled: githubReportEnabledInput.checked,
         github_report_day: Number.parseInt(githubReportDayInput.value, 10) || 0,
         github_report_time: githubReportTimeInput.value || "09:00",
+        public_url: publicUrlInput ? publicUrlInput.value.trim() : "",
         image_model: imageModelInput.value.trim(),
         image_base_url: imageBaseUrlInput.value.trim(),
         image_api_key: imageApiKeyInput.value.trim(),
