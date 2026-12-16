@@ -510,6 +510,70 @@ class LocalAppsDetectionTests(unittest.TestCase):
             any("-m pip install fastapi uvicorn" in item for item in setup), setup
         )
 
+    def test_docker_compose_is_detected_and_uses_published_port(self):
+        self.write(
+            "docker-compose.yml",
+            "services:\n"
+            "  web:\n"
+            "    image: vikunja/vikunja\n"
+            "    ports:\n"
+            "      - \"3456:3456\"\n",
+        )
+        setup, command, hint = local_apps_service._detect_run(self.root, 8100)
+        self.assertEqual(setup, [])
+        self.assertEqual(command, "docker compose up")
+        self.assertEqual(hint, "Docker Compose: docker-compose.yml")
+        self.assertEqual(local_apps_service._compose_port(self.root), 3456)
+
+    def test_compose_yaml_and_long_syntax_ports(self):
+        self.write(
+            "compose.yaml",
+            "services:\n"
+            "  web:\n"
+            "    image: demo\n"
+            "    ports:\n"
+            "      - target: 80\n"
+            "        published: 8088\n",
+        )
+        setup, command, hint = local_apps_service._detect_run(self.root, 8100)
+        self.assertEqual(command, "docker compose up")
+        self.assertEqual(hint, "Docker Compose: compose.yaml")
+        self.assertEqual(local_apps_service._compose_port(self.root), 8088)
+
+    def test_compose_default_port_in_variable_and_port_variable(self):
+        self.write(
+            "compose.yml",
+            "services:\n"
+            "  web:\n"
+            "    image: demo\n"
+            "    ports:\n"
+            "      - \"${APP_PORT:-9000}:80\"\n",
+        )
+        self.assertEqual(local_apps_service._compose_port(self.root), 9000)
+        self.write(
+            "compose.yml",
+            "services:\n"
+            "  web:\n"
+            "    image: demo\n"
+            "    ports:\n"
+            "      - \"${PORT}:80\"\n",
+        )
+        self.assertIsNone(local_apps_service._compose_port(self.root))
+
+    def test_compose_wins_over_package_json_and_can_install(self):
+        self.write(
+            "docker-compose.yml",
+            "services:\n"
+            "  web:\n"
+            "    image: demo\n"
+            "    ports:\n"
+            "      - \"8126:80\"\n",
+        )
+        self.write("package.json", "{\"scripts\": {\"dev\": \"vite\"}}")
+        setup, command, hint = local_apps_service._detect_run(self.root, 8126)
+        self.assertEqual(command, "docker compose up")
+        self.assertEqual(hint, "Docker Compose: docker-compose.yml")
+
     def test_fastapi_adds_only_missing_packages_from_requirements(self):
         self.write(
             "app.py",
