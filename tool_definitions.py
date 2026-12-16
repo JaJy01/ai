@@ -648,18 +648,21 @@ APP_TOOLS = [
             "MCP a NOKK e lo prova: usa name (app) e server_name per "
             "prendere un candidato dal README, oppure command, args, env e "
             "server_name per uno esplicito. Dopo install, di' sempre "
-            "all'utente l'indirizzo da aprire e se il test è riuscito."
+            "all'utente l'indirizzo da aprire e se il test è riuscito. "
+            "install, remove, stop e mcp_add richiedono un amministratore "
+            "o il permesso Strumenti. action è una sola parola esatta, "
+            "senza tag, spazi o righe vuote."
         ),
         "parameters": {
             "type": "object",
             "properties": {
                 "action": {
                     "type": "string",
-                    "enum": [
-                        "list", "install", "register", "start", "stop",
-                        "restart", "remove", "logs", "test", "readme",
-                        "mcp_discover", "mcp_add",
-                    ],
+                    "description": (
+                        "Azione esatta, una tra: list, install, register, start, "
+                        "stop, restart, remove, logs, test, readme, mcp_discover, "
+                        "mcp_add. Scrivi solo la parola, senza tag o virgolette."
+                    ),
                 },
                 "source": {
                     "type": "string",
