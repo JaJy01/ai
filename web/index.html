@@ -298,42 +298,45 @@
                 <button class="settings-tab" id="settings-tab-plugins" type="button" role="tab" aria-selected="false" aria-controls="settings-panel-plugins" data-settings-tab="plugins" tabindex="-1">
                   <span class="section-index">06</span><span>Plugin<small>Store per Claude Code</small></span>
                 </button>
+                <button class="settings-tab" id="settings-tab-services" type="button" role="tab" aria-selected="false" aria-controls="settings-panel-services" data-settings-tab="services" tabindex="-1">
+                  <span class="section-index">07</span><span>Servizi<small>App locali e avvio automatico</small></span>
+                </button>
                 <p class="settings-group" role="presentation">Integrazioni</p>
                 <button class="settings-tab" id="settings-tab-telegram" type="button" role="tab" aria-selected="false" aria-controls="settings-panel-telegram" data-settings-tab="telegram" tabindex="-1">
-                  <span class="section-index">07</span><span>Telegram<small>Chat privata con NOKK</small></span>
+                  <span class="section-index">08</span><span>Telegram<small>Chat privata con NOKK</small></span>
                 </button>
                 <p class="settings-group" role="presentation">Dati</p>
                 <button class="settings-tab" id="settings-tab-data" type="button" role="tab" aria-selected="false" aria-controls="settings-panel-data" data-settings-tab="data" tabindex="-1">
-                  <span class="section-index">08</span><span>Dati e notifiche<small>Backup, calendario e avvisi</small></span>
+                  <span class="section-index">09</span><span>Dati e notifiche<small>Backup, calendario e avvisi</small></span>
                 </button>
                 <button class="settings-tab" id="settings-tab-google-calendar" type="button" role="tab" aria-selected="false" aria-controls="settings-panel-google-calendar" data-settings-tab="google-calendar" tabindex="-1">
-                  <span class="section-index">09</span><span>Google Calendar<small>Agenda collegata</small></span>
+                  <span class="section-index">10</span><span>Google Calendar<small>Agenda collegata</small></span>
                 </button>
                 <button class="settings-tab" id="settings-tab-api" type="button" role="tab" aria-selected="false" aria-controls="settings-panel-api" data-settings-tab="api" tabindex="-1">
-                  <span class="section-index">10</span><span>API<small>Chiavi per script ed estensione</small></span>
+                  <span class="section-index">11</span><span>API<small>Chiavi per script ed estensione</small></span>
                 </button>
                 <button class="settings-tab" id="settings-tab-usage" type="button" role="tab" aria-selected="false" aria-controls="settings-panel-usage" data-settings-tab="usage" tabindex="-1">
-                  <span class="section-index">11</span><span>Consumi<small>Token e costo stimati</small></span>
+                  <span class="section-index">12</span><span>Consumi<small>Token e costo stimati</small></span>
                 </button>
                 <button class="settings-tab" id="settings-tab-appearance" type="button" role="tab" aria-selected="false" aria-controls="settings-panel-appearance" data-settings-tab="appearance" tabindex="-1">
-                  <span class="section-index">12</span><span>Aspetto<small>Temi di chat, hub e globo</small></span>
+                  <span class="section-index">13</span><span>Aspetto<small>Temi di chat, hub e globo</small></span>
                 </button>
                 <p class="settings-group" role="presentation">Sistema</p>
                 <button class="settings-tab" id="settings-tab-updates" type="button" role="tab" aria-selected="false" aria-controls="settings-panel-updates" data-settings-tab="updates" tabindex="-1">
-                  <span class="section-index">13</span><span>Aggiornamenti<small>Riavvia e aggiorna NOKK</small></span>
+                  <span class="section-index">14</span><span>Aggiornamenti<small>Riavvia e aggiorna NOKK</small></span>
                 </button>
                 <button class="settings-tab" id="settings-tab-environment" type="button" role="tab" aria-selected="false" aria-controls="settings-panel-environment" data-settings-tab="environment" tabindex="-1">
-                  <span class="section-index">14</span><span>Ambiente<small>Variabili di processo</small></span>
+                  <span class="section-index">15</span><span>Ambiente<small>Variabili di processo</small></span>
                 </button>
                 <button class="settings-tab" id="settings-tab-activity" type="button" role="tab" aria-selected="false" aria-controls="settings-panel-activity" data-settings-tab="activity" tabindex="-1">
-                  <span class="section-index">15</span><span>Attività<small>Job e procedure in background</small></span>
+                  <span class="section-index">16</span><span>Attività<small>Job e procedure in background</small></span>
                 </button>
                 <p class="settings-group" role="presentation">Accesso</p>
                 <button class="settings-tab" id="settings-tab-security" type="button" role="tab" aria-selected="false" aria-controls="settings-panel-security" data-settings-tab="security" tabindex="-1">
-                  <span class="section-index">16</span><span>Sicurezza<small>Password e accessi</small></span>
+                  <span class="section-index">17</span><span>Sicurezza<small>Password e accessi</small></span>
                 </button>
                 <button class="settings-tab" id="settings-tab-users" type="button" role="tab" aria-selected="false" aria-controls="settings-panel-users" data-settings-tab="users" tabindex="-1">
-                  <span class="section-index">17</span><span>Utenti<small>Ruoli e permessi</small></span>
+                  <span class="section-index">18</span><span>Utenti<small>Ruoli e permessi</small></span>
                 </button>
               </div>
               <div class="settings-panels">
@@ -527,6 +530,17 @@
                     <p class="voice-settings-title">Installati</p>
                     <ul class="activity-list" id="plugin-installed"></ul>
                     <p class="field-help" id="plugin-store-path"></p>
+                  </div>
+                </section>
+                <section class="settings-panel" id="settings-panel-services" role="tabpanel" aria-labelledby="settings-tab-services" data-settings-panel="services" hidden>
+                  <div class="voice-settings">
+                    <p class="voice-settings-title">Servizi installati</p>
+                    <p class="telegram-status" id="services-status" role="status">Apri questa sezione per vedere i servizi.</p>
+                    <ul class="activity-list" id="services-list"></ul>
+                    <div class="telegram-actions">
+                      <button class="telegram-action" id="services-refresh" type="button">Aggiorna elenco</button>
+                    </div>
+                    <p class="field-help">Le app e i servizi installati da NOKK vengono avviati automaticamente quando NOKK parte. Ogni collegamento apre il servizio attraverso il proxy di NOKK: la destinazione (porta e indirizzo) è quella indicata accanto al nome.</p>
                   </div>
                 </section>
                 <section class="settings-panel" id="settings-panel-telegram" role="tabpanel" aria-labelledby="settings-tab-telegram" data-settings-panel="telegram" hidden>

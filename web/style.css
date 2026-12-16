@@ -3434,3 +3434,7 @@ body { overscroll-behavior-y: contain; }
   }
   .composer { margin-bottom: max(10px, env(safe-area-inset-bottom)); }
 }
+
+/* Servizi locali nelle impostazioni */
+.service-item { display: flex; flex-direction: column; gap: 4px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.service-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
