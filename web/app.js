@@ -291,6 +291,7 @@ const SpeechRecognitionAPI = window.SpeechRecognition
 const messages = [];
 let configured = false;
 let sending = false;
+let currentPendingRow = null;
 let workflows = [];
 let editingWorkflowId = null;
 let voiceRecognition = null;
@@ -3745,7 +3746,11 @@ function addToolEvent(event) {
   output.append(outputCode);
   body.append(label, command, output);
   row.append(roleIcon, body);
-  conversation.append(row);
+  if (currentPendingRow && currentPendingRow.parentNode === conversation) {
+    conversation.insertBefore(row, currentPendingRow);
+  } else {
+    conversation.append(row);
+  }
   conversation.scrollTo({ top: conversation.scrollHeight, behavior: "smooth" });
 }
 
@@ -3780,7 +3785,11 @@ function showApproval(jobId, action) {
   approve.textContent = "Approva ed esegui";
   controls.append(deny, approve);
   card.append(heading, directory, command, warning, controls);
-  conversation.append(card);
+  if (currentPendingRow && currentPendingRow.parentNode === conversation) {
+    conversation.insertBefore(card, currentPendingRow);
+  } else {
+    conversation.append(card);
+  }
   conversation.scrollTo({ top: conversation.scrollHeight, behavior: "smooth" });
 
   async function respond(approved) {
@@ -5770,6 +5779,7 @@ async function requestReply(payloadMessages, mode) {
   sendButton.disabled = true;
   newChatButton.disabled = true;
   const pending = addMessage("assistant", "Sto pensando...", "pending");
+  currentPendingRow = pending;
   // Le chat ricaricate conservano solo nome e tipo degli allegati: senza il
   // contenuto non vanno rimandati al provider, che li rifiuterebbe.
   const outgoingMessages = payloadMessages.map((message) => {
@@ -5800,6 +5810,7 @@ async function requestReply(payloadMessages, mode) {
       await revealReply(pending, reply);
     }
     pending.remove();
+    currentPendingRow = null;
     const assistantMessage = { role: "assistant", content: reply, artifacts };
     messages.push(assistantMessage);
     const assistantRow = addMessage("assistant", reply, "", artifacts);
@@ -5819,6 +5830,7 @@ async function requestReply(payloadMessages, mode) {
     }
     if (ttsAutoPlayInput.checked) speakText(reply);
   } catch (error) {
+    currentPendingRow = null;
     pending.classList.remove("pending");
     pending.classList.add("error");
     pending.querySelector(":scope > .message-actions")?.replaceChildren();
@@ -5835,6 +5847,7 @@ async function requestReply(payloadMessages, mode) {
       },
     );
   } finally {
+    currentPendingRow = null;
     sending = false;
     sendButton.disabled = !configured;
     newChatButton.disabled = false;
