@@ -427,6 +427,28 @@ class LocalAppsDetectionTests(unittest.TestCase):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content, encoding="utf-8")
 
+    def test_referer_from_proxied_page_points_to_app_port(self):
+        with tempfile.TemporaryDirectory() as directory:
+            runtime, _saved = make_runtime(Path(directory) / "nokk")
+            self.assertEqual(
+                local_apps_service._referer_proxy_target(
+                    runtime,
+                    "https://nokk.dpdns.org/proxy/8123/projects/2",
+                ),
+                ("8123", 8123),
+            )
+            self.assertEqual(
+                local_apps_service._referer_proxy_target(
+                    runtime, "https://nokk.dpdns.org/proxy/80/"
+                ),
+                None,
+            )
+            self.assertIsNone(
+                local_apps_service._referer_proxy_target(
+                    runtime, "https://nokk.dpdns.org/chat"
+                )
+            )
+
     def test_proxy_rewrites_root_assets_under_prefix(self):
         data = (
             b"<html><head><title>App</title>"

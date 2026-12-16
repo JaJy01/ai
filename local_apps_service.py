@@ -1892,6 +1892,31 @@ def _ensure_extra_methods(handler_class, runtime):
         pass
 
 
+def _referer_proxy_target(runtime, referer):
+    """(target, porta) se il Referer arriva da una pagina del proxy."""
+    try:
+        ref_path = urlsplit(str(referer or "")).path or ""
+    except ValueError:
+        return None
+    if not ref_path.startswith(PROXY_PATH_PREFIX):
+        return None
+    remainder = ref_path[len(PROXY_PATH_PREFIX):]
+    raw_target = unquote(remainder.split("/", 1)[0])
+    if not raw_target:
+        return None
+    if raw_target.isdigit():
+        port = int(raw_target)
+    else:
+        app = load_state(runtime)["apps"].get(raw_target.lower())
+        if app is None:
+            return None
+        port = int(app.get("port") or 0)
+    own_port = int(getattr(runtime, "PORT", 0) or 0)
+    if not 1024 <= port <= 65535 or port == own_port:
+        return None
+    return raw_target, port
+
+
 def intercept(handler, runtime):
     """Gestisce le richieste destinate al proxy; False se non è del proxy."""
     try:
@@ -1902,6 +1927,26 @@ def intercept(handler, runtime):
         path = parts.path or "/"
         if path == "/proxy" or path.startswith(PROXY_PATH_PREFIX):
             return _handle_path_proxy(handler, runtime, method, parts, path)
+        referer = handler.headers.get("Referer") or ""
+        fallback = _referer_proxy_target(runtime, referer)
+        if fallback is not None:
+            auth = getattr(handler, "_require_web_auth", None)
+            if callable(auth) and not auth():
+                return True
+            raw_target, port = fallback
+            prefix = f"{PROXY_PATH_PREFIX}{raw_target}"
+            query = f"?{parts.query}" if parts.query else ""
+            if method in ("GET", "HEAD"):
+                handler.send_response(302)
+                handler.send_header("Location", f"{prefix}{path}{query}")
+                handler.send_header("Content-Length", "0")
+                handler.send_header("Cache-Control", "no-store")
+                handler.end_headers()
+                return True
+            return _forward(
+                handler, runtime, method, port, f"{path}{query}",
+                prefix=prefix,
+            )
         host_header = (handler.headers.get("Host") or "").strip().lower()
         host = host_header.rsplit(":", 1)[0] if ":" in host_header and not host_header.startswith("[") else host_header
         route = _host_route(runtime, host)
