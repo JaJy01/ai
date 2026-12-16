@@ -120,6 +120,10 @@ def config_from_state(saved):
             ),
             home_assistant_url=saved.get("home_assistant_url", ""),
             home_assistant_token=saved.get("home_assistant_token", ""),
+            circolari_url=saved.get(
+                "circolari_url", "https://www.pacinotti.edu.it/circolare/"
+            ),
+            circolari_enabled=saved.get("circolari_enabled", True),
             image_base_url=saved.get("image_base_url", ""),
             image_model=saved.get("image_model", ""),
             image_api_key=saved.get("image_api_key", ""),
@@ -404,7 +408,7 @@ STORAGE_USER = threading.local()
 USER_STATE_FILES = frozenset({
     "planner.json", "chats.json", "memories.json", "jobs.json",
     "usage.json", "push.json", "workflows.json", "telegram.json",
-    "google_calendar.json", "api.json", "hub.json",
+    "google_calendar.json", "api.json", "hub.json", "circolari.json",
 })
 
 
@@ -431,6 +435,10 @@ def state_save(name, value):
     if CHAT_STORAGE is None:
         return
     CHAT_STORAGE.save(storage_key(name), value)
+
+
+# Lo scraper delle circolari legge lo stato per-utente da Supabase.
+app.state_load = state_load
 
 
 # La ricerca di una chiave legge api.json per ogni utente: senza cache ogni

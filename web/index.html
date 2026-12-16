@@ -583,6 +583,13 @@
                   <button class="telegram-action" id="cicada-playlists-load" type="button">Carica playlist da Cicada</button>
                   <p class="field-help" id="cicada-playlists-status" role="status">Salva indirizzo e token, poi carica le playlist e spunta quelle da riconoscere. Se dici «riproduci nome», NOKK riproduce la playlist. Per ogni playlist puoi scegliere shuffle e ripetizione (playlist o brano) e una parola chiave (es. gym): NOKK li applica quando la riproduce, e la parola chiave fa partire quella playlist. Da Telegram: /musica playlist, /musica pausa, /musica statistiche.</p>
                   <div id="cicada-playlists"></div>
+                  <label class="toggle-label" for="circolari-enabled">
+                    <input id="circolari-enabled" name="circolari_enabled" type="checkbox">
+                    <span>Mandami su Telegram le nuove circolari della scuola</span>
+                  </label>
+                  <label for="circolari-url">Circolari · indirizzo della pagina</label>
+                  <input id="circolari-url" name="circolari_url" type="url" maxlength="500" placeholder="https://www.pacinotti.edu.it/circolare/">
+                  <p class="field-help">NOKK controlla la pagina ogni 15 minuti e invia su Telegram le circolari nuove. Da Telegram: /circolari, /circolari controlla, /circolari url &lt;indirizzo&gt;, /circolari off.</p>
                   <label class="toggle-label" for="alerts-enabled">
                     <input id="alerts-enabled" name="alerts_enabled" type="checkbox">
                     <span>Avvisami su Telegram se la macchina è sotto pressione</span>

@@ -41,6 +41,7 @@ PERSONAL_FIELDS = (
     "daily_token_budget", "context_token_budget",
     "terminal_enabled", "approval_mode",
     "cicada_url", "cicada_token", "cicada_playlists", "cicada_playlist_modes",
+    "circolari_url", "circolari_enabled",
 )
 
 
