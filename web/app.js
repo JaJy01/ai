@@ -221,6 +221,9 @@ const cicadaPlaylistsStatus = document.querySelector("#cicada-playlists-status")
 const cicadaPlaylistsList = document.querySelector("#cicada-playlists");
 const circolariEnabledInput = document.querySelector("#circolari-enabled");
 const circolariUrlInput = document.querySelector("#circolari-url");
+const githubReportEnabledInput = document.querySelector("#github-report-enabled");
+const githubReportDayInput = document.querySelector("#github-report-day");
+const githubReportTimeInput = document.querySelector("#github-report-time");
 const imageProviderSelect = document.querySelector("#image-provider");
 const imageModelInput = document.querySelector("#image-model");
 const imageModelHelp = document.querySelector("#image-model-help");
@@ -4203,6 +4206,9 @@ async function loadConfig() {
   circolariEnabledInput.checked = saved.circolari_enabled !== false;
   circolariUrlInput.value =
     saved.circolari_url || "https://www.pacinotti.edu.it/circolare/";
+  githubReportEnabledInput.checked = saved.github_report_enabled !== false;
+  githubReportDayInput.value = String(saved.github_report_day ?? 6);
+  githubReportTimeInput.value = saved.github_report_time || "09:00";
   renderCicadaPlaylists(
     saved.cicada_playlists || [],
     saved.cicada_playlists || [],
@@ -5333,6 +5339,9 @@ settingsForm.addEventListener("submit", async (event) => {
         cicada_aliases: currentCicadaAliases(),
         circolari_url: circolariUrlInput.value.trim(),
         circolari_enabled: circolariEnabledInput.checked,
+        github_report_enabled: githubReportEnabledInput.checked,
+        github_report_day: Number.parseInt(githubReportDayInput.value, 10) || 0,
+        github_report_time: githubReportTimeInput.value || "09:00",
         image_model: imageModelInput.value.trim(),
         image_base_url: imageBaseUrlInput.value.trim(),
         image_api_key: imageApiKeyInput.value.trim(),

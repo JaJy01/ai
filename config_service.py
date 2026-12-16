@@ -123,6 +123,9 @@ def validate_config(
     cicada_aliases=None,
     circolari_url=None,
     circolari_enabled=None,
+    github_report_enabled=None,
+    github_report_day=None,
+    github_report_time=None,
 ):
     if wake_window_seconds is None:
         wake_window_seconds = runtime.WAKE_WINDOW_DEFAULT
@@ -240,6 +243,25 @@ def validate_config(
         raise ValueError(
             "Inserisci l'indirizzo della pagina delle circolari o disattiva l'avviso."
         )
+    if github_report_enabled is None:
+        github_report_enabled = True
+    if not isinstance(github_report_enabled, bool):
+        raise ValueError("Impostazione del report GitHub non valida.")
+    if github_report_day is None:
+        github_report_day = 6
+    if (
+        isinstance(github_report_day, bool)
+        or not isinstance(github_report_day, int)
+        or not 0 <= github_report_day <= 6
+    ):
+        raise ValueError("Giorno del report GitHub non valido.")
+    if github_report_time is None:
+        github_report_time = "09:00"
+    if not isinstance(github_report_time, str) or not re.fullmatch(
+        r"([01][0-9]|2[0-3]):[0-5][0-9]", github_report_time.strip()
+    ):
+        raise ValueError("Ora del report GitHub non valida: usa HH:MM.")
+    github_report_time = github_report_time.strip()
     image_base_url = normalize_base_url(image_base_url)
     if image_model is None:
         image_model = ""
@@ -447,6 +469,9 @@ def validate_config(
         "cicada_aliases": cicada_aliases,
         "circolari_url": circolari_url,
         "circolari_enabled": circolari_enabled,
+        "github_report_enabled": github_report_enabled,
+        "github_report_day": github_report_day,
+        "github_report_time": github_report_time,
         "image_base_url": image_base_url,
         "image_model": image_model,
         "image_api_key": image_api_key,
@@ -495,6 +520,9 @@ def default_config():
         "cicada_aliases": {},
         "circolari_url": circolari_service.DEFAULT_URL,
         "circolari_enabled": True,
+        "github_report_enabled": True,
+        "github_report_day": 6,
+        "github_report_time": "09:00",
         "image_base_url": "",
         "image_model": "",
         "image_api_key": "",
@@ -565,6 +593,9 @@ def load_config_file():
             cicada_aliases=saved.get("cicada_aliases", {}),
             circolari_url=saved.get("circolari_url", circolari_service.DEFAULT_URL),
             circolari_enabled=saved.get("circolari_enabled", True),
+            github_report_enabled=saved.get("github_report_enabled", True),
+            github_report_day=saved.get("github_report_day", 6),
+            github_report_time=saved.get("github_report_time", "09:00"),
             image_base_url=saved.get("image_base_url", ""),
             image_model=saved.get("image_model", ""),
             image_api_key=saved.get("image_api_key", ""),

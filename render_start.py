@@ -124,6 +124,9 @@ def config_from_state(saved):
                 "circolari_url", "https://www.pacinotti.edu.it/circolare/"
             ),
             circolari_enabled=saved.get("circolari_enabled", True),
+            github_report_enabled=saved.get("github_report_enabled", True),
+            github_report_day=saved.get("github_report_day", 6),
+            github_report_time=saved.get("github_report_time", "09:00"),
             image_base_url=saved.get("image_base_url", ""),
             image_model=saved.get("image_model", ""),
             image_api_key=saved.get("image_api_key", ""),
@@ -409,6 +412,7 @@ USER_STATE_FILES = frozenset({
     "planner.json", "chats.json", "memories.json", "jobs.json",
     "usage.json", "push.json", "workflows.json", "telegram.json",
     "google_calendar.json", "api.json", "hub.json", "circolari.json",
+    "github_report.json",
 })
 
 

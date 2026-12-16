@@ -420,7 +420,7 @@ TELEGRAM_BOT_COMMANDS = (
     {"command": "scegli", "description": "Scegli l'idea da sviluppare"},
     {"command": "nota", "description": "Salva una nota rapida"},
     {"command": "focus", "description": "Avvia o ferma la concentrazione"},
-    {"command": "digest", "description": "Riepilogo di oggi"}, {"command": "musica", "description": "Musica in Cicada: /musica playlist, pausa, statistiche"}, {"command": "circolari", "description": "Circolari della scuola su Telegram"},
+    {"command": "digest", "description": "Riepilogo di oggi"}, {"command": "musica", "description": "Musica in Cicada: /musica playlist, pausa, statistiche"}, {"command": "circolari", "description": "Circolari della scuola su Telegram"}, {"command": "github", "description": "Report settimanale di repo GitHub interessanti"},
 )
 TELEGRAM_WEEKDAYS = (
     "lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato",
@@ -6199,7 +6199,7 @@ class AppHandler(BaseHTTPRequestHandler):
                 )
             ),
             cicada_url=data.get("cicada_url", current_config.get("cicada_url", "")),
-            cicada_token=("" if not str(data.get("cicada_url", current_config.get("cicada_url", ""))).strip() else (data.get("cicada_token") or current_config.get("cicada_token", ""))), cicada_playlists=data.get("cicada_playlists", current_config.get("cicada_playlists", [])), cicada_playlist_modes=data.get("cicada_playlist_modes", current_config.get("cicada_playlist_modes", {})), cicada_aliases=data.get("cicada_aliases", current_config.get("cicada_aliases", {})), circolari_url=data.get("circolari_url", current_config.get("circolari_url", "https://www.pacinotti.edu.it/circolare/")), circolari_enabled=data.get("circolari_enabled", current_config.get("circolari_enabled", True)),
+            cicada_token=("" if not str(data.get("cicada_url", current_config.get("cicada_url", ""))).strip() else (data.get("cicada_token") or current_config.get("cicada_token", ""))), cicada_playlists=data.get("cicada_playlists", current_config.get("cicada_playlists", [])), cicada_playlist_modes=data.get("cicada_playlist_modes", current_config.get("cicada_playlist_modes", {})), cicada_aliases=data.get("cicada_aliases", current_config.get("cicada_aliases", {})), circolari_url=data.get("circolari_url", current_config.get("circolari_url", "https://www.pacinotti.edu.it/circolare/")), circolari_enabled=data.get("circolari_enabled", current_config.get("circolari_enabled", True)), github_report_enabled=data.get("github_report_enabled", current_config.get("github_report_enabled", True)), github_report_day=data.get("github_report_day", current_config.get("github_report_day", 6)), github_report_time=data.get("github_report_time", current_config.get("github_report_time", "09:00")),
             image_base_url=data.get(
                 "image_base_url", current_config.get("image_base_url", "")
             ),

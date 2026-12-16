@@ -590,6 +590,23 @@
                   <label for="circolari-url">Circolari · indirizzo della pagina</label>
                   <input id="circolari-url" name="circolari_url" type="url" maxlength="500" placeholder="https://www.pacinotti.edu.it/circolare/">
                   <p class="field-help">NOKK controlla la pagina ogni 15 minuti e invia su Telegram le circolari nuove. Da Telegram: /circolari, /circolari controlla, /circolari url &lt;indirizzo&gt;, /circolari off.</p>
+                  <label class="toggle-label" for="github-report-enabled">
+                    <input id="github-report-enabled" name="github_report_enabled" type="checkbox">
+                    <span>Report settimanale GitHub su Telegram</span>
+                  </label>
+                  <label for="github-report-day">Giorno del report GitHub</label>
+                  <select id="github-report-day" name="github_report_day">
+                    <option value="0">Lunedì</option>
+                    <option value="1">Martedì</option>
+                    <option value="2">Mercoledì</option>
+                    <option value="3">Giovedì</option>
+                    <option value="4">Venerdì</option>
+                    <option value="5">Sabato</option>
+                    <option value="6">Domenica</option>
+                  </select>
+                  <label for="github-report-time">Ora del report GitHub</label>
+                  <input id="github-report-time" name="github_report_time" type="time" value="09:00" step="60">
+                  <p class="field-help">Ogni settimana NOKK cerca su GitHub almeno 10 repository interessanti (app Android, tool MCP, automazioni) e li invia su Telegram. Da Telegram: /github per il report subito, /github stato, /github off.</p>
                   <label class="toggle-label" for="alerts-enabled">
                     <input id="alerts-enabled" name="alerts_enabled" type="checkbox">
                     <span>Avvisami su Telegram se la macchina è sotto pressione</span>
