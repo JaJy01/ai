@@ -676,10 +676,11 @@ APP_TOOLS = [
                     "description": "Nome dell'app (o dell'app da gestire).",
                 },
                 "port": {
-                    "type": "integer",
-                    "minimum": 1024,
-                    "maximum": 65535,
-                    "description": "Porta locale per install o register.",
+                    "type": ["integer", "string"],
+                    "description": (
+                        "Porta locale per install o register, numero tra 1024 "
+                        "e 65535 (anche come testo, senza tag)."
+                    ),
                 },
                 "start_command": {
                     "type": "string",
@@ -690,8 +691,11 @@ APP_TOOLS = [
                     ),
                 },
                 "wait": {
-                    "type": "integer",
-                    "description": "Secondi di attesa perché l'app risponda (3-180).",
+                    "type": ["integer", "string"],
+                    "description": (
+                        "Secondi di attesa perché l'app risponda, numero tra "
+                        "3 e 180 (anche come testo)."
+                    ),
                 },
                 "server_name": {
                     "type": "string",
