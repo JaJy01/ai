@@ -1556,17 +1556,25 @@ def _host_route(runtime, host):
     base = public_base(runtime)
     if not base or not host:
         return None
-    base_host = (urlsplit(base).hostname or "").lower()
-    if not base_host or host == base_host or not host.endswith("." + base_host):
+    host = str(host).strip().lower().rstrip(".")
+    base_host = (urlsplit(base).hostname or "").lower().rstrip(".")
+    if not base_host or host in (base_host, "www." + base_host) or not host.endswith("." + base_host):
         return None
     label = host[: -(len(base_host) + 1)]
     if not label or "." in label:
         return None
     state = load_state(runtime)
-    if label.lower() in state["apps"]:
-        return True, state["apps"][label.lower()]
-    if label.isdigit():
-        port = int(label)
+    if label in state["apps"]:
+        return True, state["apps"][label]
+    try:
+        clean = _app_name(label)
+    except ValueError:
+        clean = ""
+    if clean and clean in state["apps"]:
+        return True, state["apps"][clean]
+    match = re.fullmatch(r"(?:porta-)?(\d+)", label)
+    if match:
+        port = int(match.group(1))
         for app in state["apps"].values():
             if int(app.get("port") or 0) == port:
                 return True, app

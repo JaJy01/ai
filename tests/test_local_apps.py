@@ -293,6 +293,22 @@ class LocalAppsProxyTests(unittest.TestCase):
         )
         self.assertEqual(status, 404, raw)
 
+        porta_headers = {
+            "Host": f"porta-{self.upstream_port}.nokk.dpdns.org",
+        }
+        status, _raw, headers = self.request(
+            "GET", f"/?nokk_token={token}", headers=porta_headers
+        )
+        self.assertEqual(status, 302)
+        status, raw, _headers = self.request(
+            "GET", "/", headers={
+                "Host": f"porta-{self.upstream_port}.nokk.dpdns.org.",
+                "Cookie": f"nokk_proxy={token}",
+            },
+        )
+        self.assertEqual(status, 200, raw)
+        self.assertIn(b"App di prova", raw)
+
 
 class LocalAppsInstallTests(unittest.TestCase):
     def setUp(self):
