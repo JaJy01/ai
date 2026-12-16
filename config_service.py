@@ -5,6 +5,8 @@ import os
 import re
 from pathlib import Path
 
+import circolari_service
+
 
 runtime = None
 
@@ -119,6 +121,8 @@ def validate_config(
     cicada_playlists=None,
     cicada_playlist_modes=None,
     cicada_aliases=None,
+    circolari_url=None,
+    circolari_enabled=None,
 ):
     if wake_window_seconds is None:
         wake_window_seconds = runtime.WAKE_WINDOW_DEFAULT
@@ -221,6 +225,21 @@ def validate_config(
             raise ValueError("Troppe parole chiave Cicada: il massimo è 50.")
         clean_aliases[alias] = target
     cicada_aliases = clean_aliases if cicada_url else {}
+    if circolari_url is None:
+        circolari_url = circolari_service.DEFAULT_URL
+    if not isinstance(circolari_url, str):
+        raise ValueError("Indirizzo delle circolari non valido.")
+    circolari_url = circolari_url.strip()
+    if circolari_url:
+        circolari_url = circolari_service.validate_url(circolari_url)
+    if circolari_enabled is None:
+        circolari_enabled = True
+    if not isinstance(circolari_enabled, bool):
+        raise ValueError("Impostazione delle circolari non valida.")
+    if not circolari_url and circolari_enabled:
+        raise ValueError(
+            "Inserisci l'indirizzo della pagina delle circolari o disattiva l'avviso."
+        )
     image_base_url = normalize_base_url(image_base_url)
     if image_model is None:
         image_model = ""
@@ -426,6 +445,8 @@ def validate_config(
         "cicada_playlists": cicada_playlists,
         "cicada_playlist_modes": cicada_playlist_modes,
         "cicada_aliases": cicada_aliases,
+        "circolari_url": circolari_url,
+        "circolari_enabled": circolari_enabled,
         "image_base_url": image_base_url,
         "image_model": image_model,
         "image_api_key": image_api_key,
@@ -472,6 +493,8 @@ def default_config():
         "cicada_playlists": [],
         "cicada_playlist_modes": {},
         "cicada_aliases": {},
+        "circolari_url": circolari_service.DEFAULT_URL,
+        "circolari_enabled": True,
         "image_base_url": "",
         "image_model": "",
         "image_api_key": "",
@@ -540,6 +563,8 @@ def load_config_file():
             cicada_playlists=saved.get("cicada_playlists", []),
             cicada_playlist_modes=saved.get("cicada_playlist_modes", {}),
             cicada_aliases=saved.get("cicada_aliases", {}),
+            circolari_url=saved.get("circolari_url", circolari_service.DEFAULT_URL),
+            circolari_enabled=saved.get("circolari_enabled", True),
             image_base_url=saved.get("image_base_url", ""),
             image_model=saved.get("image_model", ""),
             image_api_key=saved.get("image_api_key", ""),

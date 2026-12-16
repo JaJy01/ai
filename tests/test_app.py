@@ -2445,6 +2445,8 @@ class AppRouteTests(unittest.TestCase):
             "cicada_playlists": [],
             "cicada_playlist_modes": {},
             "cicada_aliases": {},
+            "circolari_url": "https://www.pacinotti.edu.it/circolare/",
+            "circolari_enabled": True,
             "image_base_url": "",
             "image_model": "",
             "image_api_key": "",

@@ -219,6 +219,8 @@ const cicadaTokenInput = document.querySelector("#cicada-token");
 const cicadaPlaylistsButton = document.querySelector("#cicada-playlists-load");
 const cicadaPlaylistsStatus = document.querySelector("#cicada-playlists-status");
 const cicadaPlaylistsList = document.querySelector("#cicada-playlists");
+const circolariEnabledInput = document.querySelector("#circolari-enabled");
+const circolariUrlInput = document.querySelector("#circolari-url");
 const imageProviderSelect = document.querySelector("#image-provider");
 const imageModelInput = document.querySelector("#image-model");
 const imageModelHelp = document.querySelector("#image-model-help");
@@ -4198,6 +4200,9 @@ async function loadConfig() {
   cicadaTokenInput.placeholder = saved.cicada_configured
     ? "Token salvato · lascia vuoto per mantenerlo"
     : "Token mostrato nell'app";
+  circolariEnabledInput.checked = saved.circolari_enabled !== false;
+  circolariUrlInput.value =
+    saved.circolari_url || "https://www.pacinotti.edu.it/circolare/";
   renderCicadaPlaylists(
     saved.cicada_playlists || [],
     saved.cicada_playlists || [],
@@ -5326,6 +5331,8 @@ settingsForm.addEventListener("submit", async (event) => {
         cicada_playlists: selectedCicadaPlaylists(),
         cicada_playlist_modes: currentCicadaModes(),
         cicada_aliases: currentCicadaAliases(),
+        circolari_url: circolariUrlInput.value.trim(),
+        circolari_enabled: circolariEnabledInput.checked,
         image_model: imageModelInput.value.trim(),
         image_base_url: imageBaseUrlInput.value.trim(),
         image_api_key: imageApiKeyInput.value.trim(),

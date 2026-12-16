@@ -18,6 +18,7 @@ import uuid
 
 import bots
 import cicada_service
+import circolari_service
 
 runtime = None
 
@@ -1086,6 +1087,9 @@ def telegram_reply(text, now=None):
     music = cicada_service.telegram_reply(body, runtime)
     if music is not None:
         return music
+    circolari = circolari_service.telegram_reply(body, runtime)
+    if circolari is not None:
+        return circolari
     if command == "/nota":
         if not rest:
             return "Scrivi così: /nota Testo della nota #tag"
