@@ -83,7 +83,7 @@ class ArchitectureTests(unittest.TestCase):
             "create_pull_request", "web_search", "google_search",
             "google_calendar", "home_assistant", "generate_image",
             "fetch_url", "manage_workflow", "export_file",
-            "remember_fact", "forget_fact", "ask_bot",
+            "remember_fact", "forget_fact", "ask_bot", "local_apps",
         }
         self.assertEqual(set(tool_registry.TOOL_HANDLERS), expected)
 

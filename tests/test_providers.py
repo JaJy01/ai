@@ -128,7 +128,7 @@ class ProviderTests(unittest.TestCase):
                     "web_search",
                     "fetch_url",
                     "google_calendar", "home_assistant", "cicada", "generate_image",
-                    "export_file", "ask_bot",
+                    "export_file", "ask_bot", "local_apps",
                 ])
                 if provider == "google":
                     task_tool = payload["tools"][0]["functionDeclarations"][2]
