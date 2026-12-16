@@ -33,6 +33,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, unquote, urlencode, urlsplit, urlunsplit
 from urllib.request import ProxyHandler, Request, build_opener
 
+import tool_text
+
 DEFAULT_PUBLIC_URL = "https://nokk.dpdns.org"
 MAX_PUBLIC_URL_LENGTH = 300
 MAX_BODY_BYTES = 64 * 1024 * 1024
@@ -1319,6 +1321,7 @@ def _can_manage_apps(runtime):
 def run_action(runtime, arguments, user_text=None):
     if not isinstance(arguments, dict):
         raise ValueError("Argomenti delle app locali non validi.")
+    arguments = tool_text.clean_args(arguments)
     action = _normalize_action(arguments.get("action"))
     if action in MANAGE_ACTIONS and not _can_manage_apps(runtime):
         raise ValueError(

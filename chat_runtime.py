@@ -7,6 +7,7 @@ from pathlib import Path
 from urllib.error import HTTPError, URLError
 
 import bots
+import tool_text
 
 
 def _build_chat_context(runtime, messages, active_config, mode):
@@ -375,6 +376,8 @@ def run_chat_job(runtime, job_id, messages, active_config, mode=None):
                 command = (
                     arguments.get("command") if isinstance(arguments, dict) else None
                 )
+                if isinstance(command, str):
+                    command = tool_text.strip_tags(command)
                 if call["name"] == runtime.TERMINAL_TOOL["name"]:
                     if (
                         not active_config["terminal_enabled"]
