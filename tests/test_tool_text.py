@@ -60,6 +60,20 @@ class ToolTextTests(unittest.TestCase):
         self.assertEqual(result["name"], "vikunja")
         self.assertEqual(result["port"], 8767)
 
+    def test_tool_registry_cleans_arguments_for_all_tools(self):
+        with tempfile.TemporaryDirectory() as directory:
+            runtime, _saved = make_runtime(Path(directory) / "nokk")
+            result = app.execute_app_tool(
+                "local_apps",
+                {
+                    "action": "<value#a>register</value#a>",
+                    "port": "<value#b>8768</value#b>",
+                    "name": "<value#c>vikunja\n</value#c>",
+                },
+            )
+        self.assertEqual(result["name"], "vikunja")
+        self.assertEqual(result["port"], 8768)
+
 
 if __name__ == "__main__":
     unittest.main()

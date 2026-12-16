@@ -372,7 +372,7 @@ def run_chat_job(runtime, job_id, messages, active_config, mode=None):
             round_index += 1
             messages.append(assistant_message)
             for call in tool_calls:
-                arguments = call.get("arguments")
+                arguments = tool_text.clean_args(call.get("arguments"))
                 command = (
                     arguments.get("command") if isinstance(arguments, dict) else None
                 )
