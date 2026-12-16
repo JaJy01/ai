@@ -11,6 +11,7 @@ import bots
 import cicada_service
 import local_apps_service
 import personal_data
+import tool_text
 
 
 TOOL_HANDLERS = {}
@@ -340,6 +341,7 @@ def _tool_local_apps(runtime, arguments, user_text):
 def execute_app_tool(runtime, name, arguments, user_text=None):
     if not isinstance(arguments, dict):
         raise ValueError("Argomenti dello strumento non validi.")
+    arguments = tool_text.clean_args(arguments)
     if (
         user_text is not None
         and runtime._is_planner_mutation(name, arguments)

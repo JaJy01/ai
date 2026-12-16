@@ -375,6 +375,7 @@ def _env_for(port):
 
 
 def _launch(root, command, port, log_file):
+    command = tool_text.strip_tags(command)
     log_path = Path(log_file)
     log_path.parent.mkdir(parents=True, exist_ok=True)
     with log_path.open("ab") as log:
@@ -830,6 +831,7 @@ def _detect_run(root, port):
 
 
 def _run_setup(command, root):
+    command = tool_text.strip_tags(command)
     try:
         completed = subprocess.run(
             command, cwd=str(root), shell=True, capture_output=True, text=True,
