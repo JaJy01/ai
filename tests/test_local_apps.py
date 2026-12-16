@@ -603,6 +603,27 @@ class LocalAppsPermissionTests(unittest.TestCase):
         self.assertNotIn("enum", action)
         for name in local_apps_service.APP_ACTIONS:
             self.assertIn(name, action["description"])
+        properties = tool["parameters"]["properties"]
+        for name in ("port", "wait"):
+            self.assertIn("string", properties[name]["type"])
+
+    def test_string_port_and_wait_are_accepted(self):
+        self.assertEqual(
+            local_apps_service._coerce_int("<value#x>8123\n</value#x>"),
+            8123,
+        )
+        self.assertEqual(local_apps_service._coerce_int("8124"), 8124)
+        self.assertEqual(local_apps_service._coerce_int(8125), 8125)
+        self.assertIsNone(local_apps_service._coerce_int(True))
+        self.assertIsNone(local_apps_service._coerce_int("nessuna"))
+        self.assertEqual(local_apps_service._wait_seconds("15"), 15)
+        result = local_apps_service.register_existing(
+            self.runtime, {"port": "8766"}
+        )
+        self.assertEqual(result["name"], "porta-8766")
+        self.assertFalse(result["test"]["ok"])
+        with self.assertRaises(ValueError):
+            local_apps_service.register_existing(self.runtime, {"port": "boh"})
 
 
 if __name__ == "__main__":

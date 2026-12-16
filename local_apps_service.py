@@ -334,7 +334,8 @@ def _free_port(runtime, state):
 def _resolve_port(runtime, state, value):
     if value is None:
         return _free_port(runtime, state)
-    if isinstance(value, bool) or not isinstance(value, int):
+    value = _coerce_int(value)
+    if value is None:
         raise ValueError("La porta deve essere un numero tra 1024 e 65535.")
     if not 1024 <= value <= 65535:
         raise ValueError("La porta deve essere un numero tra 1024 e 65535.")
@@ -865,12 +866,31 @@ def _clone(url, destination):
         raise ValueError(f"Download non riuscito: {detail or 'errore di git'}")
 
 
+def _coerce_int(value):
+    """Intero anche se il modello lo scrive come testo o con tag."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    if not isinstance(value, str):
+        return None
+    text = re.sub(r"<[^>]*>", " ", value).strip().strip("\"'`")
+    match = re.search(r"\d+", text)
+    if not match:
+        return None
+    try:
+        return int(match.group(0))
+    except ValueError:
+        return None
+
+
 def _wait_seconds(value):
     if value is None:
         return 30
-    if isinstance(value, bool) or not isinstance(value, int):
+    number = _coerce_int(value)
+    if number is None:
         return 30
-    return max(3, min(180, value))
+    return max(3, min(180, number))
 
 
 def _require_app(state, name):
@@ -984,8 +1004,8 @@ def install_app(runtime, arguments):
 
 
 def register_existing(runtime, arguments):
-    port = arguments.get("port")
-    if isinstance(port, bool) or not isinstance(port, int) or not 1024 <= port <= 65535:
+    port = _coerce_int(arguments.get("port"))
+    if port is None or not 1024 <= port <= 65535:
         raise ValueError("Indica una porta tra 1024 e 65535.")
     if port == int(getattr(runtime, "PORT", 0) or 0):
         raise ValueError("Quella porta è occupata da NOKK.")
@@ -1112,8 +1132,8 @@ def test_app(runtime, arguments):
         result = _public_app(runtime, app, test=_test_safe(port))
         result["ok"] = bool(result["test"].get("ok"))
         return result
-    port = arguments.get("port")
-    if isinstance(port, bool) or not isinstance(port, int) or not 1024 <= port <= 65535:
+    port = _coerce_int(arguments.get("port"))
+    if port is None or not 1024 <= port <= 65535:
         raise ValueError("Indica il nome di un'app o una porta tra 1024 e 65535.")
     result = {
         "port": port,
