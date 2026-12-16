@@ -1786,6 +1786,8 @@ def _forward(handler, runtime, method, port, upstream_path, prefix=""):
                 lowered = key.lower()
                 if lowered in HOP_BY_HOP_HEADERS:
                     continue
+                if lowered in ("content-security-policy", "content-security-policy-report-only"):
+                    continue
                 if rewrite_html and lowered in ("content-length", "etag"):
                     continue
                 if (
