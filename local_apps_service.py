@@ -1480,6 +1480,44 @@ def _host_route(runtime, host):
     return True, None
 
 
+_HTML_ATTR = re.compile(
+    r"(\b(?:src|href|action|poster|data-src)\s*=\s*)([\"'])(/(?!/)[^\"']*)",
+    re.IGNORECASE,
+)
+_HTML_CSS_URL = re.compile(r"(url\(\s*[\"']?)(/(?!/)[^\"')]*)", re.IGNORECASE)
+
+
+def _rewrite_html(data, prefix):
+    """Riscrive i link assoluti della pagina sotto il prefisso del proxy."""
+    base = prefix.rstrip("/") + "/"
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError:
+        return data
+
+    def fix_attr(match):
+        value = match.group(3)
+        if value.startswith(PROXY_PATH_PREFIX):
+            return match.group(0)
+        return f"{match.group(1)}{match.group(2)}{base}{value.lstrip('/')}"
+
+    def fix_css(match):
+        value = match.group(2)
+        if value.startswith(PROXY_PATH_PREFIX):
+            return match.group(0)
+        return f"{match.group(1)}{base}{value.lstrip('/')}"
+
+    text = _HTML_ATTR.sub(fix_attr, text)
+    text = _HTML_CSS_URL.sub(fix_css, text)
+    base_tag = f'<base href="{html.escape(base)}">'
+    head = re.search(r"<head\b[^>]*>", text, re.IGNORECASE)
+    if head is None:
+        text = base_tag + text
+    elif "<base" not in text[:head.end() + 400].lower():
+        text = text[:head.end()] + base_tag + text[head.end():]
+    return text.encode("utf-8")
+
+
 def _forward(handler, runtime, method, port, upstream_path, prefix=""):
     headers = {}
     for key, value in handler.headers.items():
@@ -1518,12 +1556,25 @@ def _forward(handler, runtime, method, port, upstream_path, prefix=""):
         try:
             handler.send_response(response.status, response.reason)
             content_type = ""
+            content_encoding = ""
+            for key, value in response.getheaders():
+                lowered = key.lower()
+                if lowered == "content-type":
+                    content_type = str(value).lower()
+                elif lowered == "content-encoding":
+                    content_encoding = str(value).strip().lower()
+            rewrite_html = (
+                bool(prefix)
+                and content_type.startswith("text/html")
+                and content_encoding in ("", "identity")
+                and method != "HEAD"
+            )
             for key, value in response.getheaders():
                 lowered = key.lower()
                 if lowered in HOP_BY_HOP_HEADERS:
                     continue
-                if lowered == "content-type":
-                    content_type = str(value).lower()
+                if rewrite_html and lowered in ("content-length", "etag"):
+                    continue
                 if (
                     lowered == "location"
                     and prefix
@@ -1546,6 +1597,8 @@ def _forward(handler, runtime, method, port, upstream_path, prefix=""):
                     handler.wfile.flush()
             else:
                 data = response.read(MAX_BODY_BYTES)
+                if rewrite_html:
+                    data = _rewrite_html(data, prefix)
                 handler.send_header("Content-Length", str(len(data)))
                 handler.end_headers()
                 if method != "HEAD":

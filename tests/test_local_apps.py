@@ -427,6 +427,24 @@ class LocalAppsDetectionTests(unittest.TestCase):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content, encoding="utf-8")
 
+    def test_proxy_rewrites_root_assets_under_prefix(self):
+        data = (
+            b"<html><head><title>App</title>"
+            b'<script src="/assets/app.js"></script>'
+            b'<link href="/assets/app.css"></head>'
+            b'<body><a href="/login">x</a></body></html>'
+        )
+        out = local_apps_service._rewrite_html(data, "/proxy/8123").decode()
+        self.assertIn('<base href="/proxy/8123/">', out)
+        self.assertIn('src="/proxy/8123/assets/app.js"', out)
+        self.assertIn('href="/proxy/8123/assets/app.css"', out)
+        self.assertIn('href="/proxy/8123/login"', out)
+        again = local_apps_service._rewrite_html(
+            out.encode(), "/proxy/8123"
+        ).decode()
+        self.assertEqual(again.count("<base "), 1)
+        self.assertNotIn("/proxy/8123//proxy/8123", again)
+
     def test_vite_dev_and_start_scripts_get_host_and_port(self):
         self.write("package.json", json.dumps({
             "scripts": {"dev": "vite"},

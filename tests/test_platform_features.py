@@ -136,9 +136,10 @@ class MachineControlTests(unittest.TestCase):
         tool = next(
             item for item in app.APP_TOOLS if item["name"] == "control_machine"
         )
-        actions = tool["parameters"]["properties"]["action"]["enum"]
-        self.assertIn("volume_up", actions)
-        self.assertIn("lock", actions)
+        action = tool["parameters"]["properties"]["action"]
+        self.assertNotIn("enum", action)
+        self.assertIn("volume_up", action["description"])
+        self.assertIn("lock", action["description"])
 
 
 class FallbackConfigTests(unittest.TestCase):

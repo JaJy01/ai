@@ -16,6 +16,68 @@ import tool_text
 
 TOOL_HANDLERS = {}
 
+CHOICES = {
+    "get_app_data": {
+        "section": (
+            "calendar", "tasks", "workflows", "system", "settings",
+            "datetime",
+        ),
+    },
+    "control_machine": {
+        "action": (
+            "status", "processes", "network", "volume", "volume_up",
+            "volume_down", "mute", "media", "lock", "notify", "open_url",
+        ),
+        "operation": (
+            "play-pause", "next", "previous", "stop", "play", "pause",
+        ),
+    },
+    "manage_planner_item": {
+        "section": ("calendar", "tasks"),
+        "action": ("create", "update", "delete"),
+    },
+    "manage_workflow": {"action": ("create", "update", "delete")},
+    "claude_plugin": {"action": ("list", "read")},
+    "godseye": {
+        "action": (
+            "planes", "cameras", "satellites", "globe", "situation",
+            "military", "earthquakes",
+        ),
+    },
+    "world_view": {"action": ("images", "planes", "webcams")},
+    "google_calendar": {"action": ("list", "create", "delete")},
+    "home_assistant": {"action": ("list_entities", "call_service")},
+    "generate_image": {
+        "size": ("1024x1024", "1024x1536", "1536x1024", "auto"),
+    },
+}
+
+
+def _normalize_arguments(name, arguments):
+    """Riporta ai valori esatti i campi con scelte fisse."""
+    rules = CHOICES.get(name)
+    if not rules:
+        return arguments
+    cleaned = dict(arguments)
+    for key, allowed in rules.items():
+        if key in cleaned:
+            value = tool_text.normalize_choice(cleaned[key], allowed)
+            if value is not None:
+                cleaned[key] = value
+    if name == "manage_planner_item" and isinstance(
+        cleaned.get("recurrence"), dict
+    ):
+        recurrence = dict(cleaned["recurrence"])
+        if "frequency" in recurrence:
+            frequency = tool_text.normalize_choice(
+                recurrence["frequency"],
+                ("daily", "weekly", "monthly", "yearly"),
+            )
+            if frequency is not None:
+                recurrence["frequency"] = frequency
+        cleaned["recurrence"] = recurrence
+    return cleaned
+
 
 def _tool(name):
     def register(handler):
@@ -341,7 +403,9 @@ def _tool_local_apps(runtime, arguments, user_text):
 def execute_app_tool(runtime, name, arguments, user_text=None):
     if not isinstance(arguments, dict):
         raise ValueError("Argomenti dello strumento non validi.")
-    arguments = tool_text.clean_args(arguments)
+    arguments = _normalize_arguments(
+        name, tool_text.clean_args(arguments)
+    )
     if (
         user_text is not None
         and runtime._is_planner_mutation(name, arguments)

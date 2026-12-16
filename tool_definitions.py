@@ -45,10 +45,10 @@ APP_TOOLS = [
             "properties": {
                 "section": {
                     "type": "string",
-                    "enum": [
-                        "calendar", "tasks", "workflows", "system", "settings",
-                        "datetime",
-                    ],
+                    "description": (
+                        "Area esatta, una tra: calendar, tasks, workflows, "
+                        "system, settings, datetime."
+                    ),
                 },
             },
             "required": ["section"],
@@ -70,11 +70,11 @@ APP_TOOLS = [
             "properties": {
                 "action": {
                     "type": "string",
-                    "enum": [
-                        "status", "processes", "network", "volume",
-                        "volume_up", "volume_down", "mute", "media", "lock",
-                        "notify", "open_url",
-                    ],
+                    "description": (
+                        "Azione esatta, una tra: status, processes, network, "
+                        "volume, volume_up, volume_down, mute, media, lock, "
+                        "notify, open_url."
+                    ),
                 },
                 "value": {
                     "type": "integer",
@@ -88,7 +88,10 @@ APP_TOOLS = [
                 },
                 "operation": {
                     "type": "string",
-                    "enum": ["play-pause", "next", "previous", "stop", "play", "pause"],
+                    "description": (
+                        "Operazione esatta, una tra: play-pause, next, "
+                        "previous, stop, play, pause."
+                    ),
                 },
                 "text": {
                     "type": "string",
@@ -117,8 +120,14 @@ APP_TOOLS = [
         "parameters": {
             "type": "object",
             "properties": {
-                "section": {"type": "string", "enum": ["calendar", "tasks"]},
-                "action": {"type": "string", "enum": ["create", "update", "delete"]},
+                "section": {
+                    "type": "string",
+                    "description": "Sezione esatta: calendar o tasks.",
+                },
+                "action": {
+                    "type": "string",
+                    "description": "Azione esatta: create, update o delete.",
+                },
                 "id": {"type": "string"},
                 "title": {"type": "string"},
                 "starts_at": {
@@ -156,7 +165,10 @@ APP_TOOLS = [
                     "properties": {
                         "frequency": {
                             "type": "string",
-                            "enum": ["daily", "weekly", "monthly", "yearly"],
+                            "description": (
+                                "Frequenza esatta: daily, weekly, monthly o "
+                                "yearly."
+                            ),
                         },
                         "interval": {"type": "integer"},
                         "weekdays": {
@@ -186,7 +198,10 @@ APP_TOOLS = [
         "parameters": {
             "type": "object",
             "properties": {
-                "action": {"type": "string", "enum": ["create", "update", "delete"]},
+                "action": {
+                    "type": "string",
+                    "description": "Azione esatta: create, update o delete.",
+                },
                 "id": {"type": "string"},
                 "name": {"type": "string"},
                 "prompt": {"type": "string"},
@@ -265,7 +280,10 @@ APP_TOOLS = [
         "parameters": {
             "type": "object",
             "properties": {
-                "action": {"type": "string", "enum": ["list", "read"]},
+                "action": {
+                    "type": "string",
+                    "description": "Azione esatta: list o read.",
+                },
                 "name": {
                     "type": "string",
                     "description": (
@@ -291,10 +309,10 @@ APP_TOOLS = [
             "properties": {
                 "action": {
                     "type": "string",
-                    "enum": [
-                        "planes", "cameras", "satellites", "globe",
-                        "situation", "military", "earthquakes",
-                    ],
+                    "description": (
+                        "Azione esatta, una tra: planes, cameras, satellites, "
+                        "globe, situation, military, earthquakes."
+                    ),
                 },
                 "city": {
                     "type": "string",
@@ -318,7 +336,9 @@ APP_TOOLS = [
             "properties": {
                 "action": {
                     "type": "string",
-                    "enum": ["images", "planes", "webcams"],
+                    "description": (
+                        "Azione esatta, una tra: images, planes, webcams."
+                    ),
                 },
                 "query": {
                     "type": "string",
@@ -367,7 +387,9 @@ APP_TOOLS = [
             "properties": {
                 "action": {
                     "type": "string",
-                    "enum": ["list", "create", "delete"],
+                    "description": (
+                        "Azione esatta, una tra: list, create, delete."
+                    ),
                 },
                 "time_min": {
                     "type": "string",
@@ -404,7 +426,9 @@ APP_TOOLS = [
             "properties": {
                 "action": {
                     "type": "string",
-                    "enum": ["list_entities", "call_service"]
+                    "description": (
+                        "Azione esatta, una tra: list_entities, call_service."
+                    )
                 },
                 "entity_id": {
                     "type": "string",
@@ -549,8 +573,10 @@ APP_TOOLS = [
                 },
                 "size": {
                     "type": "string",
-                    "enum": ["1024x1024", "1024x1536", "1536x1024", "auto"],
-                    "description": "Dimensione quadrata, verticale o orizzontale.",
+                    "description": (
+                        "Dimensione esatta, una tra: 1024x1024, 1024x1536, "
+                        "1536x1024, auto."
+                    ),
                 },
             },
             "required": ["prompt"],

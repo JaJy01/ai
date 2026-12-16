@@ -12,6 +12,22 @@ def strip_tags(value):
     return WRAPPER.sub("", value).strip()
 
 
+def normalize_choice(value, allowed):
+    """Valore tra quelli ammessi, anche con tag, spazi o maiuscole."""
+    text = strip_tags(value)
+    if not isinstance(text, str):
+        return None
+    lowered = re.sub(r"\s+", " ", text.strip().lower())
+    if lowered in allowed:
+        return lowered
+    words = re.split(r"[\s,;:()\"'`]+", lowered)
+    for token in reversed(words):
+        candidate = token.strip(".")
+        if candidate in allowed:
+            return candidate
+    return None
+
+
 def clean_args(value):
     """Pulizia ricorsiva di stringhe, liste e dizionari."""
     if isinstance(value, str):

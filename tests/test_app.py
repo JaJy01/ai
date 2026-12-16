@@ -4157,10 +4157,10 @@ class WorldViewTests(unittest.TestCase):
         tool = next(
             item for item in app.APP_TOOLS if item["name"] == "world_view"
         )
-        self.assertEqual(
-            tool["parameters"]["properties"]["action"]["enum"],
-            ["images", "planes", "webcams"],
-        )
+        action = tool["parameters"]["properties"]["action"]
+        self.assertNotIn("enum", action)
+        for name in ("images", "planes", "webcams"):
+            self.assertIn(name, action["description"])
 
     def test_images_use_commons_thumbnails(self):
         payload = {"query": {"pages": {
