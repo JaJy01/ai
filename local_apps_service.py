@@ -1194,6 +1194,31 @@ def list_apps(runtime):
     }
 
 
+def start_all(runtime):
+    """Avvia all'avvio di NOKK le app locali installate e ferme."""
+    state = load_state(runtime)
+    changed = False
+    for app in state["apps"].values():
+        try:
+            port = int(app.get("port") or 0)
+            if not 1024 <= port <= 65535:
+                continue
+            if _pid_alive(app.get("pid")) or _port_open(port):
+                continue
+            command = app.get("command") or ""
+            root = Path(app.get("root") or "")
+            if not command.strip() or not root.is_dir():
+                continue
+            log_file = Path(app.get("log_file") or (root / ".nokk.log"))
+            app["pid"] = _launch(root, command, port, log_file)
+            changed = True
+        except Exception:
+            continue
+    if changed:
+        save_state(runtime, state)
+    return state
+
+
 def test_app(runtime, arguments):
     state = load_state(runtime)
     name_arg = arguments.get("name")
@@ -1892,6 +1917,47 @@ def _ensure_extra_methods(handler_class, runtime):
         pass
 
 
+def _handle_local_apps_api(handler, runtime, method):
+    """API della sezione Impostazioni → Servizi."""
+    auth = getattr(handler, "_require_web_auth", None)
+    if callable(auth) and not auth():
+        return True
+    permission = getattr(handler, "_require_permission", None)
+    if callable(permission) and not permission("tools"):
+        return True
+    if method == "GET":
+        handler._send_json(200, list_apps(runtime))
+        return True
+    if method != "POST":
+        handler._send_json(405, {"error": "Metodo non supportato."})
+        return True
+    try:
+        data = handler._read_json()
+        if not isinstance(data, dict):
+            raise ValueError("Richiesta non valida.")
+        action = _normalize_action(data.get("action"))
+        name = tool_text.strip_tags(data.get("name"))
+        if action == "start":
+            start_app(runtime, {"name": name})
+        elif action == "stop":
+            stop_app(runtime, {"name": name})
+        elif action == "restart":
+            stop_app(runtime, {"name": name})
+            start_app(runtime, {"name": name})
+        else:
+            raise ValueError("Azione non valida: usa start, stop o restart.")
+        handler._send_json(200, {
+            "ok": True, "apps": list_apps(runtime)["apps"],
+        })
+    except ValueError as error:
+        handler._send_json(400, {"error": str(error)})
+    except Exception:
+        handler._send_json(500, {
+            "error": "Operazione sui servizi non riuscita.",
+        })
+    return True
+
+
 def _referer_proxy_target(runtime, referer):
     """(target, porta) se il Referer arriva da una pagina del proxy."""
     try:
@@ -1927,6 +1993,8 @@ def intercept(handler, runtime):
         path = parts.path or "/"
         if path == "/proxy" or path.startswith(PROXY_PATH_PREFIX):
             return _handle_path_proxy(handler, runtime, method, parts, path)
+        if path == "/api/local-apps":
+            return _handle_local_apps_api(handler, runtime, method)
         referer = handler.headers.get("Referer") or ""
         fallback = _referer_proxy_target(runtime, referer)
         if fallback is not None:

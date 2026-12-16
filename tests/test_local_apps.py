@@ -720,6 +720,106 @@ class LocalAppsPermissionTests(unittest.TestCase):
         for name in ("port", "wait"):
             self.assertIn("string", properties[name]["type"])
 
+    def test_start_all_starts_stopped_apps_and_skips_running(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            app_dir = root / "demo"
+            app_dir.mkdir()
+            runtime, _saved = make_runtime(root / "nokk")
+            state = {"version": 1, "apps": {
+                "demo": {
+                    "name": "demo", "port": 8133, "command": "python app.py",
+                    "root": str(app_dir), "pid": None,
+                    "log_file": str(app_dir / ".nokk.log"),
+                },
+                "running": {
+                    "name": "running", "port": 8134, "command": "python app.py",
+                    "root": str(app_dir), "pid": 999999,
+                    "log_file": str(app_dir / ".nokk.log"),
+                },
+            }}
+            with patch(
+                "local_apps_service.load_state", return_value=state
+            ), patch("local_apps_service.save_state") as save, patch(
+                "local_apps_service._launch", return_value=4242
+            ) as launch, patch(
+                "local_apps_service._pid_alive",
+                side_effect=lambda pid: pid == 999999,
+            ), patch("local_apps_service._port_open", return_value=False):
+                local_apps_service.start_all(runtime)
+            launch.assert_called_once()
+            self.assertEqual(state["apps"]["demo"]["pid"], 4242)
+            self.assertEqual(state["apps"]["running"]["pid"], 999999)
+            save.assert_called_once()
+
+    def test_local_apps_api_lists_and_controls_services(self):
+        class Handler:
+            def __init__(self, body=None):
+                self.body = body
+                self.status = None
+                self.payload = None
+                self.permissions = []
+
+            def _require_web_auth(self):
+                return True
+
+            def _require_permission(self, permission):
+                self.permissions.append(permission)
+                return True
+
+            def _send_json(self, status, payload):
+                self.status = status
+                self.payload = payload
+
+            def _read_json(self):
+                return self.body
+
+        runtime, _saved = make_runtime(Path(tempfile.gettempdir()) / "nokk-api")
+        apps = [{
+            "name": "vikunja", "port": 3456, "status": "running",
+            "path_url": "/proxy/3456/",
+        }]
+        handler = Handler()
+        with patch(
+            "local_apps_service.list_apps",
+            return_value={"public_base": "", "apps": apps},
+        ):
+            self.assertTrue(
+                local_apps_service._handle_local_apps_api(
+                    handler, runtime, "GET"
+                )
+            )
+        self.assertEqual(handler.status, 200)
+        self.assertEqual(handler.payload["apps"], apps)
+        self.assertEqual(handler.permissions, ["tools"])
+
+        handler = Handler({
+            "action": "<value#a>stop</value#a>",
+            "name": "<value#b>vikunja\n</value#b>",
+        })
+        with patch(
+            "local_apps_service.list_apps",
+            return_value={"public_base": "", "apps": apps},
+        ), patch("local_apps_service.stop_app") as stop:
+            self.assertTrue(
+                local_apps_service._handle_local_apps_api(
+                    handler, runtime, "POST"
+                )
+            )
+        self.assertEqual(handler.status, 200)
+        stop.assert_called_once_with(runtime, {"name": "vikunja"})
+        self.assertEqual(handler.payload["ok"], True)
+
+    def test_settings_services_section_is_present(self):
+        web = Path(__file__).resolve().parent.parent / "web"
+        html = (web / "index.html").read_text(encoding="utf-8")
+        script = (web / "app.js").read_text(encoding="utf-8")
+        self.assertIn('data-settings-tab="services"', html)
+        self.assertIn('data-settings-panel="services"', html)
+        self.assertIn('id="settings-panel-services"', html)
+        self.assertIn("/api/local-apps", script)
+        self.assertIn("services: \"tools\"", script)
+
     def test_string_port_and_wait_are_accepted(self):
         self.assertEqual(
             local_apps_service._coerce_int("<value#x>8123\n</value#x>"),

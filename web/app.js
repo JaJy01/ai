@@ -760,6 +760,7 @@ const SETTINGS_TAB_PERMISSION = {
   usage: "settings",
   tools: "tools",
   plugins: "plugins",
+  services: "tools",
   telegram: "integrations",
   "google-calendar": "integrations",
   api: "integrations",
@@ -897,6 +898,7 @@ function openSettings(sectionName = "") {
   renderUsage();
   void refreshServerUsage();
   if (sectionName === "activity") void loadActivity();
+  if (sectionName === "services") void loadServices();
   if (sectionName === "security") void loadSecuritySettings();
   if (sectionName === "users") void loadUsers();
 }
@@ -6373,6 +6375,82 @@ document.querySelector("#settings-tab-tools")?.addEventListener("click", () => {
   void loadMcpServers();
 });
 loadMcpServers().catch(() => {});
+
+/* Servizi locali */
+const servicesStatus = document.querySelector("#services-status");
+const servicesList = document.querySelector("#services-list");
+const servicesRefresh = document.querySelector("#services-refresh");
+
+function renderServices(apps) {
+  if (!servicesList || !servicesStatus) return;
+  servicesList.replaceChildren();
+  if (!Array.isArray(apps) || !apps.length) {
+    servicesStatus.textContent = "Nessun servizio installato. Chiedi a NOKK in chat di installarne uno.";
+    return;
+  }
+  servicesStatus.textContent = `${apps.length} servizi installati`;
+  for (const app of apps) {
+    const item = document.createElement("li");
+    item.className = "service-item";
+    const title = document.createElement("strong");
+    title.textContent = app.readme_title || app.name || "Servizio";
+    const detail = document.createElement("small");
+    const stateLabel = app.status === "running" ? "in esecuzione" : "fermo";
+    detail.textContent = `${app.name} · porta ${app.port} · ${stateLabel}`;
+    const actions = document.createElement("span");
+    actions.className = "service-actions";
+    const link = document.createElement("a");
+    link.href = app.path_url || `/proxy/${app.port}/`;
+    link.textContent = "Apri";
+    link.target = "_blank";
+    link.rel = "noopener";
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "telegram-action";
+    toggle.textContent = app.status === "running" ? "Ferma" : "Avvia";
+    toggle.addEventListener("click", () => {
+      void serviceAction(app.name, app.status === "running" ? "stop" : "start");
+    });
+    actions.append(link, toggle);
+    item.append(title, detail, actions);
+    servicesList.append(item);
+  }
+}
+
+async function loadServices() {
+  if (!servicesStatus) return;
+  servicesStatus.textContent = "Caricamento dei servizi…";
+  try {
+    const response = await fetch("/api/local-apps");
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || "Servizi non disponibili.");
+    renderServices(result.apps || []);
+  } catch (error) {
+    servicesStatus.textContent = error.message;
+  }
+}
+
+async function serviceAction(name, action) {
+  if (!servicesStatus) return;
+  servicesStatus.textContent = action === "start" ? "Avvio del servizio…" : "Arresto del servizio…";
+  try {
+    const response = await fetch("/api/local-apps", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action, name }),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || "Operazione non riuscita.");
+    renderServices(result.apps || []);
+  } catch (error) {
+    servicesStatus.textContent = error.message;
+  }
+}
+
+servicesRefresh?.addEventListener("click", () => void loadServices());
+document.querySelector("#settings-tab-services")?.addEventListener("click", () => {
+  void loadServices();
+});
 
 /* Diagnostica */
 const doctorStatus = document.querySelector("#doctor-status");

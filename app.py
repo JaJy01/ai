@@ -6989,7 +6989,7 @@ class AppHandler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    start_telegram_polling()
+    start_telegram_polling(); local_apps_service.start_all(_runtime())
     start_workflow_scheduler()
     print(f"Apri http://{HOST}:{PORT} nel browser.")
     ThreadingHTTPServer((HOST, PORT), AppHandler).serve_forever()
