@@ -1196,7 +1196,11 @@ def list_apps(runtime):
 
 def start_all(runtime):
     """Avvia all'avvio di NOKK le app locali installate e ferme."""
-    state = load_state(runtime)
+    empty = {"version": 1, "apps": {}}
+    try:
+        state = load_state(runtime)
+    except Exception:
+        return empty
     changed = False
     for app in state["apps"].values():
         try:
@@ -1215,7 +1219,10 @@ def start_all(runtime):
         except Exception:
             continue
     if changed:
-        save_state(runtime, state)
+        try:
+            save_state(runtime, state)
+        except Exception:
+            pass
     return state
 
 

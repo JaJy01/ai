@@ -768,6 +768,29 @@ class LocalAppsPermissionTests(unittest.TestCase):
             self.assertEqual(state["apps"]["running"]["pid"], 999999)
             save.assert_called_once()
 
+    def test_start_all_never_stops_nokk_startup(self):
+        runtime, _saved = make_runtime(Path(tempfile.gettempdir()) / "nokk-start")
+        with patch(
+            "local_apps_service.load_state", side_effect=OSError("disco")
+        ):
+            self.assertEqual(
+                local_apps_service.start_all(runtime),
+                {"version": 1, "apps": {}},
+            )
+        state = {"version": 1, "apps": {"demo": {
+            "name": "demo", "port": 8135, "command": "python app.py",
+            "root": str(Path(tempfile.gettempdir())), "pid": None,
+        }}}
+        with patch(
+            "local_apps_service.load_state", return_value=state
+        ), patch("local_apps_service._pid_alive", return_value=False), patch(
+            "local_apps_service._port_open", return_value=False
+        ), patch("local_apps_service._launch", return_value=11), patch(
+            "local_apps_service.save_state", side_effect=OSError("disco")
+        ):
+            result = local_apps_service.start_all(runtime)
+        self.assertEqual(result["apps"]["demo"]["pid"], 11)
+
     def test_local_apps_api_lists_and_controls_services(self):
         class Handler:
             def __init__(self, body=None):
