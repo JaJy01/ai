@@ -19,6 +19,7 @@ import uuid
 import bots
 import cicada_service
 import circolari_service
+import github_report_service
 
 runtime = None
 
@@ -1090,6 +1091,9 @@ def telegram_reply(text, now=None):
     circolari = circolari_service.telegram_reply(body, runtime)
     if circolari is not None:
         return circolari
+    github = github_report_service.telegram_reply(body, runtime)
+    if github is not None:
+        return github
     if command == "/nota":
         if not rest:
             return "Scrivi così: /nota Testo della nota #tag"

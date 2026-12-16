@@ -8,6 +8,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 import circolari_service
+import github_report_service
 import personal_data
 
 runtime = None
@@ -106,6 +107,7 @@ def _telegram_reminder_loop(stop_event):
                     runtime._maybe_send_due_soon_reminders()
                     runtime._maybe_send_briefing()
                     circolari_service.check_due(runtime)
+                    github_report_service.check_due(runtime)
                     runtime._maybe_send_push_reminders()
                     runtime._check_machine_alerts()
                 except Exception as error:

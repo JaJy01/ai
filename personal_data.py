@@ -42,6 +42,7 @@ PERSONAL_FIELDS = (
     "terminal_enabled", "approval_mode",
     "cicada_url", "cicada_token", "cicada_playlists", "cicada_playlist_modes",
     "circolari_url", "circolari_enabled",
+    "github_report_enabled", "github_report_day", "github_report_time",
 )
 
 
