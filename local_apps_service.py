@@ -58,6 +58,11 @@ MCP_CONFIG_FILES = (
     ".mcp.json", "mcp.json", "claude_desktop_config.json",
     ".cursor/mcp.json", ".vscode/mcp.json",
 )
+APP_ACTIONS = (
+    "list", "install", "register", "start", "stop", "restart", "remove",
+    "logs", "test", "readme", "mcp_discover", "mcp_add",
+)
+MANAGE_ACTIONS = frozenset({"install", "remove", "stop", "mcp_add"})
 APP_SKIP_COPY = (".git", "node_modules", ".venv", "__pycache__", ".mypy_cache")
 COMMAND_PATTERN = re.compile(
     r"^(?:[$>]\s*)?((?:npx|bunx|uvx|pipx\s+run|python3?\s+-m|docker\s+run)\s+.+)$",
@@ -712,12 +717,27 @@ def _detect_run(root, port):
                 "package.json non ha uno script start, dev o preview: "
                 "passa start_command con il comando giusto."
             )
-        command = f"{manager} run {script}"
+        script_command = scripts.get(script) or ""
         dependencies = {}
-        for key in ("dependencies", "devDependencies"):
+        for key in (
+            "dependencies", "devDependencies", "optionalDependencies",
+            "peerDependencies",
+        ):
             if isinstance(data.get(key), dict):
                 dependencies.update(data[key])
-        if script in ("dev", "preview") and "vite" in dependencies:
+        vite_config = any(
+            (root / filename).is_file()
+            for filename in (
+                "vite.config.js", "vite.config.ts", "vite.config.mjs",
+                "vite.config.cjs", "vite.config.mts", "vite.config.cts",
+            )
+        )
+        runs_vite = bool(re.search(
+            r"(^|[^a-z0-9_-])vite([^a-z0-9_-]|$)", script_command.lower(),
+        ))
+        uses_vite = "vite" in dependencies or vite_config
+        command = f"{manager} run {script}"
+        if runs_vite or (script in ("dev", "preview") and uses_vite):
             extra = f"--host 127.0.0.1 --port {port}"
             command += f" -- {extra}" if manager == "npm" else f" {extra}"
         return setup, command, f"package.json: {script}"
@@ -750,6 +770,39 @@ def _detect_run(root, port):
                 f"{python} -m streamlit run {entry} --server.address 127.0.0.1 "
                 f"--server.port {port} --server.headless true",
                 f"Streamlit: {entry}",
+            )
+        fastapi = re.search(
+            r"^\s*(?:from\s+fastapi\b|import\s+fastapi\b)|\bFastAPI\s*\(",
+            source, re.MULTILINE,
+        )
+        if fastapi:
+            app_var = re.search(
+                r"^([A-Za-z_][A-Za-z0-9_]*)\s*=\s*FastAPI\s*\(",
+                source, re.MULTILINE,
+            )
+            app_name = app_var.group(1) if app_var else "app"
+            declared = ""
+            for manifest in (requirements, pyproject):
+                if manifest.is_file():
+                    try:
+                        declared = manifest.read_text(
+                            encoding="utf-8", errors="replace"
+                        ).lower()
+                    except OSError:
+                        declared = ""
+                    break
+            missing = [
+                package for package in ("fastapi", "uvicorn")
+                if not re.search(rf"\b{package}\b", declared)
+            ]
+            if missing:
+                setup.append(f"{python} -m pip install {' '.join(missing)}")
+            module = Path(entry).stem
+            return (
+                setup,
+                f"{python} -m uvicorn {module}:{app_name} --host 127.0.0.1 "
+                f"--port {port}",
+                f"FastAPI/uvicorn: {entry}",
             )
         if entry == "manage.py":
             return (
@@ -1210,10 +1263,48 @@ def add_mcp_server(runtime, arguments):
     }
 
 
+def _normalize_action(value):
+    """Azione valida anche con tag o righe aggiunti dal modello."""
+    if not isinstance(value, str):
+        return None
+    text = value.strip().lower()
+    if text in APP_ACTIONS or text == "status":
+        return text
+    text = re.sub(r"<[^>]*>", " ", text)
+    for token in reversed(text.split()):
+        token = re.sub(r"[^a-z_]", "", token)
+        if token in APP_ACTIONS or token == "status":
+            return token
+    return None
+
+
+def _can_manage_apps(runtime):
+    """install, remove, stop e mcp_add: solo admin o permesso Strumenti."""
+    import personal_data
+    auth = getattr(runtime, "AUTH", None)
+    if auth is None or not getattr(auth, "enabled", False):
+        return True
+    username = personal_data.current_user()
+    if not username or username == (getattr(auth, "username", "") or ""):
+        return True
+    checker = getattr(auth, "permissions_for", None)
+    if not callable(checker):
+        return False
+    try:
+        return "tools" in (checker(username) or ())
+    except Exception:
+        return False
+
+
 def run_action(runtime, arguments, user_text=None):
     if not isinstance(arguments, dict):
         raise ValueError("Argomenti delle app locali non validi.")
-    action = arguments.get("action")
+    action = _normalize_action(arguments.get("action"))
+    if action in MANAGE_ACTIONS and not _can_manage_apps(runtime):
+        raise ValueError(
+            "Permesso mancante: install, remove, stop e mcp_add sono riservati "
+            "all'amministratore o agli utenti con il permesso Strumenti."
+        )
     if action in ("list", "status"):
         return list_apps(runtime)
     if action == "install":

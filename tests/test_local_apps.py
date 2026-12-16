@@ -414,5 +414,196 @@ class LocalAppsInstallTests(unittest.TestCase):
             )
 
 
+class LocalAppsDetectionTests(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.root = Path(self.directory.name)
+
+    def tearDown(self):
+        self.directory.cleanup()
+
+    def write(self, relative, content):
+        path = self.root / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8")
+
+    def test_vite_dev_and_start_scripts_get_host_and_port(self):
+        self.write("package.json", json.dumps({
+            "scripts": {"dev": "vite"},
+            "devDependencies": {"vite": "^5.0.0"},
+        }))
+        _setup, command, hint = local_apps_service._detect_run(self.root, 8123)
+        self.assertEqual(
+            command, "npm run dev -- --host 127.0.0.1 --port 8123"
+        )
+        self.assertEqual(hint, "package.json: dev")
+        self.write("pnpm-lock.yaml", "lockfileVersion: '9'\n")
+        _setup, command, _hint = local_apps_service._detect_run(self.root, 8124)
+        self.assertEqual(command, "pnpm run dev --host 127.0.0.1 --port 8124")
+
+        self.write("package.json", json.dumps({
+            "scripts": {"start": "vite --host 0.0.0.0"},
+        }))
+        (self.root / "pnpm-lock.yaml").unlink()
+        _setup, command, _hint = local_apps_service._detect_run(self.root, 8125)
+        self.assertEqual(
+            command, "npm run start -- --host 127.0.0.1 --port 8125"
+        )
+
+    def test_vite_config_alone_is_enough_but_plain_node_is_not_touched(self):
+        self.write("vite.config.ts", "export default {}\n")
+        self.write("package.json", json.dumps({
+            "scripts": {"dev": "vite"},
+            "devDependencies": {"vite": "^5.0.0"},
+        }))
+        _setup, command, _hint = local_apps_service._detect_run(self.root, 8126)
+        self.assertIn("--host 127.0.0.1 --port 8126", command)
+
+        self.write("package.json", json.dumps({
+            "scripts": {"start": "node server.js"},
+            "devDependencies": {"vite": "^5.0.0"},
+        }))
+        _setup, command, hint = local_apps_service._detect_run(self.root, 8127)
+        self.assertEqual(command, "npm run start")
+        self.assertEqual(hint, "package.json: start")
+
+    def test_fastapi_app_runs_with_uvicorn_and_installs_dependencies(self):
+        self.write(
+            "main.py",
+            "from fastapi import FastAPI\n\napi = FastAPI(title='Demo')\n\n"
+            "@api.get('/')\ndef home():\n    return {'ok': True}\n",
+        )
+        setup, command, hint = local_apps_service._detect_run(self.root, 8128)
+        self.assertEqual(hint, "FastAPI/uvicorn: main.py")
+        self.assertEqual(
+            command,
+            ".venv/bin/python -m uvicorn main:api --host 127.0.0.1 --port 8128",
+        )
+        self.assertTrue(
+            any("-m pip install fastapi uvicorn" in item for item in setup), setup
+        )
+
+    def test_fastapi_adds_only_missing_packages_from_requirements(self):
+        self.write(
+            "app.py",
+            "import fastapi\n\napp = fastapi.FastAPI()\n",
+        )
+        self.write("requirements.txt", "fastapi==0.115.0\n")
+        setup, command, _hint = local_apps_service._detect_run(self.root, 8129)
+        self.assertEqual(
+            command,
+            ".venv/bin/python -m uvicorn app:app --host 127.0.0.1 --port 8129",
+        )
+        installs = [item for item in setup if "pip install" in item]
+        self.assertEqual(installs, [
+            ".venv/bin/python -m pip install -r requirements.txt",
+            ".venv/bin/python -m pip install uvicorn",
+        ])
+
+        self.write(
+            "requirements.txt", "fastapi==0.115.0\nuvicorn[standard]==0.30.0\n"
+        )
+        setup, _command, _hint = local_apps_service._detect_run(self.root, 8130)
+        self.assertEqual(
+            [item for item in setup if "pip install" in item],
+            [".venv/bin/python -m pip install -r requirements.txt"],
+        )
+
+
+class LocalAppsPermissionTests(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.root = Path(self.directory.name)
+        self.runtime, _saved = make_runtime(self.root / "nokk")
+        self.gate = web_auth.AuthGate(
+            state_file=lambda: self.root / "nokk-auth.json", username="nokk",
+        )
+        self.gate.set_password("password-lunga")
+        self.gate.create_user("marta", "password-lunga", "user")
+        self.gate.create_user(
+            "luca", "password-lunga", "user", ["chat", "tools"],
+        )
+        self.runtime.AUTH = self.gate
+
+    def tearDown(self):
+        self.directory.cleanup()
+
+    def test_restricted_actions_require_tools_permission_or_admin(self):
+        for action in ("install", "remove", "stop", "mcp_add"):
+            with self.subTest(action=action), patch(
+                "local_apps_service." + {
+                    "install": "install_app",
+                    "remove": "remove_app",
+                    "stop": "stop_app",
+                    "mcp_add": "add_mcp_server",
+                }[action],
+                return_value={"ok": True},
+            ) as handler:
+                with patch("personal_data.current_user", return_value="marta"):
+                    with self.assertRaises(ValueError) as caught:
+                        local_apps_service.run_action(
+                            self.runtime, {"action": action}
+                        )
+                self.assertIn("Strumenti", str(caught.exception))
+                handler.assert_not_called()
+
+                with patch("personal_data.current_user", return_value="luca"):
+                    self.assertEqual(
+                        local_apps_service.run_action(
+                            self.runtime, {"action": action}
+                        ),
+                        {"ok": True},
+                    )
+                handler.assert_called_once()
+
+                handler.reset_mock()
+                with patch("personal_data.current_user", return_value=""):
+                    self.assertEqual(
+                        local_apps_service.run_action(
+                            self.runtime, {"action": action}
+                        ),
+                        {"ok": True},
+                    )
+                handler.assert_called_once()
+
+    def test_read_only_actions_and_missing_auth_stay_allowed(self):
+        with patch("personal_data.current_user", return_value="marta"):
+            self.assertEqual(
+                local_apps_service.run_action(
+                    self.runtime, {"action": "list"}
+                )["apps"],
+                [],
+            )
+        self.runtime.AUTH = None
+        with patch("local_apps_service.install_app", return_value={}) as handler:
+            with patch("personal_data.current_user", return_value="marta"):
+                local_apps_service.run_action(
+                    self.runtime, {"action": "install"}
+                )
+        handler.assert_called_once()
+
+    def test_wrapped_or_noisy_action_still_works(self):
+        with patch("local_apps_service.install_app", return_value={}) as handler:
+            for action in (
+                "<value#26558398>install\n</value#26558398>",
+                "<value#x>install",
+                "  INSTALL  ",
+            ):
+                local_apps_service.run_action(
+                    self.runtime, {"action": action}
+                )
+        self.assertEqual(handler.call_count, 3)
+
+    def test_action_schema_accepts_free_text_for_wrapped_values(self):
+        import app
+        tool = next(
+            item for item in app.APP_TOOLS if item["name"] == "local_apps"
+        )
+        action = tool["parameters"]["properties"]["action"]
+        self.assertNotIn("enum", action)
+        for name in local_apps_service.APP_ACTIONS:
+            self.assertIn(name, action["description"])
+
+
 if __name__ == "__main__":
     unittest.main()
