@@ -1718,6 +1718,8 @@ def _rewrite_html(data, prefix, port=0):
 
 
 def _forward(handler, runtime, method, port, upstream_path, prefix=""):
+    original_origin = handler.headers.get("Origin")
+    original_referer = handler.headers.get("Referer")
     headers = {}
     for key, value in handler.headers.items():
         lowered = key.lower()
@@ -1728,6 +1730,22 @@ def _forward(handler, runtime, method, port, upstream_path, prefix=""):
         headers[key] = value
     headers["Host"] = f"127.0.0.1:{int(port)}"
     headers["Accept-Encoding"] = "identity"
+    # Riscrive Origin/Referer all'origine locale dell'app: molti backend
+    # (es. Vikunja) rifiutano le richieste cross-origin con 403 quando
+    # l'origine del browser non e' nella loro lista consentita. Il proxy
+    # maschera cosi' la richiesta come proveniente da localhost.
+    if original_origin:
+        headers["Origin"] = f"http://localhost:{int(port)}"
+    if original_referer:
+        try:
+            _ref = urlsplit(str(original_referer))
+            _rewritten_ref = urlunsplit((
+                "http", f"localhost:{int(port)}",
+                _ref.path or "/", _ref.query, _ref.fragment,
+            ))
+            headers["Referer"] = _rewritten_ref
+        except ValueError:
+            pass
     body = None
     length = handler.headers.get("Content-Length")
     if length and method not in ("GET", "HEAD"):
@@ -1782,6 +1800,16 @@ def _forward(handler, runtime, method, port, upstream_path, prefix=""):
                     and not value.startswith("//")
                 ):
                     value = prefix.rstrip("/") + value
+                if (
+                    lowered == "access-control-allow-origin"
+                    and isinstance(value, str)
+                    and original_origin
+                    and value in (
+                        f"http://localhost:{int(port)}",
+                        f"http://127.0.0.1:{int(port)}",
+                    )
+                ):
+                    value = str(original_origin)
                 handler.send_header(key, value)
             if content_type.startswith("text/event-stream"):
                 handler.send_header("Cache-Control", "no-cache")
