@@ -1487,7 +1487,91 @@ _HTML_ATTR = re.compile(
 _HTML_CSS_URL = re.compile(r"(url\(\s*[\"']?)(/(?!/)[^\"')]*)", re.IGNORECASE)
 
 
-def _rewrite_html(data, prefix):
+PROXY_SCRIPT_NAME = "__nokk_proxy.js"
+PROXY_SCRIPT = r'''
+(function () {
+  var PREFIX = __PREFIX__;
+  var PORT = __PORT__;
+  var BASE = PREFIX.replace(/\/$/, "") + "/";
+  var UPSTREAM = ["localhost:" + PORT, "127.0.0.1:" + PORT];
+  function fix(value) {
+    if (value === null || value === undefined) return value;
+    var url = String(value);
+    if (!url || /^(data|blob|javascript|mailto|tel):/i.test(url)) return value;
+    if (url.charAt(0) === "/" && url.charAt(1) !== "/") {
+      if (url === PREFIX || url.indexOf(BASE) === 0) return value;
+      return BASE + url.slice(1);
+    }
+    if (url.indexOf("//") === 0) url = location.protocol + url;
+    var parsed;
+    try {
+      parsed = new URL(url, document.baseURI || location.href);
+    } catch (error) {
+      return value;
+    }
+    var sameHost = parsed.host === location.host;
+    if (!sameHost && UPSTREAM.indexOf(parsed.host) < 0) return value;
+    if (parsed.pathname === PREFIX || parsed.pathname.indexOf(BASE) === 0) {
+      if (sameHost) return value;
+    }
+    var path = parsed.pathname.replace(/^\/+/, "");
+    if (parsed.pathname.indexOf(BASE) === 0) {
+      path = parsed.pathname.slice(BASE.length);
+    }
+    return location.origin + BASE + path + parsed.search + parsed.hash;
+  }
+  var nativeFetch = window.fetch;
+  if (nativeFetch) {
+    window.fetch = function (input, init) {
+      if (typeof input === "string") {
+        input = fix(input);
+      } else if (window.Request && input instanceof Request) {
+        var fixed = fix(input.url);
+        if (fixed !== input.url) input = new Request(fixed, input);
+      } else if (input && input.url) {
+        input = fix(input.url);
+      }
+      return nativeFetch.call(this, input, init);
+    };
+  }
+  var nativeOpen = XMLHttpRequest.prototype.open;
+  XMLHttpRequest.prototype.open = function () {
+    var args = Array.prototype.slice.call(arguments);
+    if (args.length > 1) args[1] = fix(args[1]);
+    return nativeOpen.apply(this, args);
+  };
+  if (window.EventSource) {
+    var NativeEventSource = window.EventSource;
+    window.EventSource = function (url, config) {
+      return new NativeEventSource(fix(url), config);
+    };
+    window.EventSource.prototype = NativeEventSource.prototype;
+  }
+  if (navigator.sendBeacon) {
+    var nativeBeacon = navigator.sendBeacon.bind(navigator);
+    navigator.sendBeacon = function (url, data) {
+      return nativeBeacon(fix(url), data);
+    };
+  }
+  ["pushState", "replaceState"].forEach(function (name) {
+    var nativeHistory = history[name];
+    history[name] = function (state, title, url) {
+      if (url !== null && url !== undefined) url = fix(url);
+      return nativeHistory.call(this, state, title, url);
+    };
+  });
+})();
+'''
+
+
+def _proxy_script(prefix, port):
+    return (
+        PROXY_SCRIPT.replace("__PREFIX__", json.dumps(prefix))
+        .replace("__PORT__", json.dumps(str(int(port))))
+    )
+
+
+def _rewrite_html(data, prefix, port=0):
     """Riscrive i link assoluti della pagina sotto il prefisso del proxy."""
     base = prefix.rstrip("/") + "/"
     try:
@@ -1510,11 +1594,18 @@ def _rewrite_html(data, prefix):
     text = _HTML_ATTR.sub(fix_attr, text)
     text = _HTML_CSS_URL.sub(fix_css, text)
     base_tag = f'<base href="{html.escape(base)}">'
+    script_tag = (
+        f'<script src="{html.escape(base)}{PROXY_SCRIPT_NAME}"></script>'
+    )
     head = re.search(r"<head\b[^>]*>", text, re.IGNORECASE)
     if head is None:
-        text = base_tag + text
+        text = base_tag + script_tag + text
     elif "<base" not in text[:head.end() + 400].lower():
-        text = text[:head.end()] + base_tag + text[head.end():]
+        text = (
+            text[:head.end()] + base_tag + script_tag + text[head.end():]
+        )
+    elif PROXY_SCRIPT_NAME not in text:
+        text = text[:head.end()] + script_tag + text[head.end():]
     return text.encode("utf-8")
 
 
@@ -1598,7 +1689,7 @@ def _forward(handler, runtime, method, port, upstream_path, prefix=""):
             else:
                 data = response.read(MAX_BODY_BYTES)
                 if rewrite_html:
-                    data = _rewrite_html(data, prefix)
+                    data = _rewrite_html(data, prefix, port)
                 handler.send_header("Content-Length", str(len(data)))
                 handler.end_headers()
                 if method != "HEAD":
@@ -1649,6 +1740,22 @@ def _handle_path_proxy(handler, runtime, method, parts, path):
         handler.send_header("Location", location)
         handler.send_header("Content-Length", "0")
         handler.end_headers()
+        return True
+    prefix = f"{PROXY_PATH_PREFIX}{raw_target}"
+    if rest == PROXY_SCRIPT_NAME:
+        if method not in ("GET", "HEAD"):
+            _proxy_error(handler, 405, "Metodo non supportato.")
+            return True
+        body = _proxy_script(prefix, port).encode("utf-8")
+        handler.send_response(200)
+        handler.send_header(
+            "Content-Type", "application/javascript; charset=utf-8"
+        )
+        handler.send_header("Content-Length", str(len(body)))
+        handler.send_header("Cache-Control", "no-store")
+        handler.end_headers()
+        if method != "HEAD":
+            handler.wfile.write(body)
         return True
     upstream = "/" + rest
     if parts.query:

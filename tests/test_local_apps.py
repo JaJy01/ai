@@ -434,8 +434,17 @@ class LocalAppsDetectionTests(unittest.TestCase):
             b'<link href="/assets/app.css"></head>'
             b'<body><a href="/login">x</a></body></html>'
         )
-        out = local_apps_service._rewrite_html(data, "/proxy/8123").decode()
+        out = local_apps_service._rewrite_html(
+            data, "/proxy/8123", port=8123
+        ).decode()
         self.assertIn('<base href="/proxy/8123/">', out)
+        self.assertIn(
+            '<script src="/proxy/8123/__nokk_proxy.js"></script>', out
+        )
+        script = local_apps_service._proxy_script("/proxy/8123", 8123)
+        self.assertIn('"/proxy/8123"', script)
+        self.assertIn('"localhost:" + PORT', script)
+        self.assertIn('"8123"', script)
         self.assertIn('src="/proxy/8123/assets/app.js"', out)
         self.assertIn('href="/proxy/8123/assets/app.css"', out)
         self.assertIn('href="/proxy/8123/login"', out)
