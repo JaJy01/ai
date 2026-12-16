@@ -18,6 +18,17 @@ class ToolTextTests(unittest.TestCase):
             tool_text.strip_tags("</value#x>\n  ls -la\n"), "ls -la"
         )
         self.assertEqual(tool_text.strip_tags("ls -la > out.txt"), "ls -la > out.txt")
+        self.assertEqual(
+            tool_text.strip_tags("echo ok <value#a177552c\nls"),
+            "echo ok \nls",
+        )
+        self.assertEqual(tool_text.strip_tags("ls</value#a177552c"), "ls")
+        self.assertEqual(
+            app.execute_terminal_command(
+                "echo ok <value#a177552c", Path(tempfile.gettempdir())
+            )["output"].strip(),
+            "ok",
+        )
         cleaned = tool_text.clean_args({
             "action": "<value#a>install</value#a>",
             "source": " <value#b>owner/repo\n</value#b>",

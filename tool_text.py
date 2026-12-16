@@ -2,7 +2,7 @@
 
 import re
 
-WRAPPER = re.compile(r"</?[A-Za-z][\w.-]*#[^>]*>")
+WRAPPER = re.compile(r"</?[A-Za-z][\w.-]*#[^<>\n]*>?")
 
 
 def strip_tags(value):
