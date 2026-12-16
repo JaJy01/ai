@@ -66,6 +66,9 @@ APP_ACTIONS = (
 )
 MANAGE_ACTIONS = frozenset({"install", "remove", "stop", "mcp_add"})
 APP_SKIP_COPY = (".git", "node_modules", ".venv", "__pycache__", ".mypy_cache")
+COMPOSE_FILES = (
+    "docker-compose.yml", "docker-compose.yaml", "compose.yml", "compose.yaml",
+)
 COMMAND_PATTERN = re.compile(
     r"^(?:[$>]\s*)?((?:npx|bunx|uvx|pipx\s+run|python3?\s+-m|docker\s+run)\s+.+)$",
     re.IGNORECASE,
@@ -687,9 +690,67 @@ def inspect_readme(text, root=None):
 
 # -- rilevamento avvio e installazione ------------------------------------
 
+def _compose_file(root):
+    root = Path(root)
+    for name in COMPOSE_FILES:
+        if (root / name).is_file():
+            return root / name
+    return None
+
+
+def _compose_ports(text):
+    """Porte pubblicate sull'host trovate in un file Docker Compose."""
+    ports = []
+    for raw in text.splitlines():
+        line = raw.split("#", 1)[0].strip()
+        if not line:
+            continue
+        if line.startswith("published:"):
+            value = line.split(":", 1)[1].strip().strip("\"'")
+            match = re.search(r"(\d{1,5})", value)
+            if match:
+                ports.append(int(match.group(1)))
+            continue
+        if not line.startswith("-"):
+            continue
+        value = line[1:].strip().strip("\"'")
+        match = re.fullmatch(
+            r"(?:\[[^\]]+\]:|[\d.]+:)?"
+            r"(?:\$\{[^}]*:-(\d{1,5})\}|(\d{1,5}))"
+            r":(\d{1,5})(?:/(?:tcp|udp))?",
+            value,
+        )
+        if match:
+            host = match.group(1) or match.group(2)
+            ports.append(int(host))
+            continue
+        match = re.fullmatch(r"\d{1,5}:\d{1,5}(?:/(?:tcp|udp))?", value)
+        if match:
+            ports.append(int(value.split(":", 1)[0]))
+    return ports
+
+
+def _compose_port(root):
+    """Prima porta host valida del file compose, oppure None."""
+    path = _compose_file(root)
+    if path is None:
+        return None
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")[:20000]
+    except OSError:
+        return None
+    for port in _compose_ports(text):
+        if 1024 <= port <= 65535:
+            return port
+    return None
+
+
 def _detect_run(root, port):
     """Sceglie i comandi di installazione e avvio per un'app scaricata."""
     root = Path(root)
+    compose = _compose_file(root)
+    if compose is not None:
+        return [], "docker compose up", f"Docker Compose: {compose.name}"
     package_path = root / "package.json"
     if package_path.is_file():
         try:
@@ -888,12 +949,12 @@ def _coerce_int(value):
         return None
 
 
-def _wait_seconds(value):
+def _wait_seconds(value, default=30):
     if value is None:
-        return 30
+        return default
     number = _coerce_int(value)
     if number is None:
-        return 30
+        return default
     return max(3, min(180, number))
 
 
@@ -945,7 +1006,6 @@ def install_app(runtime, arguments):
         raise ValueError(
             f"La cartella {root.name} esiste già: scegli un altro nome o rimuovila."
         )
-    wait_seconds = _wait_seconds(arguments.get("wait"))
     start_command = arguments.get("start_command")
     if start_command is not None and (
         not isinstance(start_command, str) or len(start_command.strip()) > 1000
@@ -961,7 +1021,15 @@ def install_app(runtime, arguments):
         else:
             _clone(location, root)
         info = inspect_readme(_read_readme(root), root)
-        port = _resolve_port(runtime, state, arguments.get("port"))
+        wait_seconds = _wait_seconds(
+            arguments.get("wait"), default=120 if _compose_file(root) else 30
+        )
+        port_value = arguments.get("port")
+        if port_value is None and not (
+            isinstance(start_command, str) and start_command.strip()
+        ):
+            port_value = _compose_port(root)
+        port = _resolve_port(runtime, state, port_value)
         if isinstance(start_command, str) and start_command.strip():
             setup, command, hint = [], start_command.strip(), "comando indicato dall'utente"
         else:
