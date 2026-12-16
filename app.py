@@ -176,7 +176,7 @@ from config_service import (
 import background_jobs
 import bots
 import bot_pipelines
-import camera_service, local_apps_service
+import camera_service, local_apps_service, tool_text
 import nokk_workspace
 import globe_service
 import google_calendar
@@ -2412,7 +2412,7 @@ def is_read_only_command(command, workspace):
 
 
 def execute_terminal_command(command, workspace, automatic=False):
-    workspace = Path(workspace).resolve()
+    workspace = Path(workspace).resolve(); command = tool_text.strip_tags(command)
     if automatic:
         if not is_read_only_command(command, workspace):
             return {
