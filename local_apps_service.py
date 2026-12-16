@@ -1790,6 +1790,12 @@ def _forward(handler, runtime, method, port, upstream_path, prefix=""):
                 lowered = key.lower()
                 if lowered in HOP_BY_HOP_HEADERS:
                     continue
+                # NOKK injects a <base> and a small proxy script into the HTML;
+                # many apps (e.g. n8n 3.x) ship a strict CSP with base-uri 'none'
+                # and nonce-only script-src, which would block both. The proxy
+                # already controls this origin, so drop the CSP headers here.
+                if lowered in ("content-security-policy", "content-security-policy-report-only"):
+                    continue
                 if rewrite_html and lowered in ("content-length", "etag"):
                     continue
                 if (
