@@ -14,11 +14,15 @@
     studio: ["dark", "studio", "#0c1220"],
     mono: ["dark", "mono", "#000000"]
   };
-  var stored = "dark";
+  var stored = "mono";
   try {
-    stored = localStorage.getItem("nokk-theme") || "dark";
+    if (!localStorage.getItem("nokk-theme-v2")) {
+      localStorage.setItem("nokk-theme", "mono");
+      localStorage.setItem("nokk-theme-v2", "1");
+    }
+    stored = localStorage.getItem("nokk-theme") || "mono";
   } catch (error) {
-    /* modalità privata: resta il tema scuro */
+    /* modalità privata: resta il tema monocromo */
   }
   var picked = skins[stored] || skins.dark;
   document.documentElement.dataset.theme = picked[0];
