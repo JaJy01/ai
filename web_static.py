@@ -41,6 +41,7 @@ def static_files():
         "/bots.js": (WEB_DIR / "bots.js", "text/javascript; charset=utf-8"),
         "/bots.css": (WEB_DIR / "bots.css", "text/css; charset=utf-8"),
         "/style.css": (WEB_DIR / "style.css", "text/css; charset=utf-8"),
+        "/mono.css": (WEB_DIR / "mono.css", "text/css; charset=utf-8"),
         "/maplibre-gl.js": (
             WEB_DIR / "vendor" / "maplibre-gl.js",
             "text/javascript; charset=utf-8",
