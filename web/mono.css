@@ -844,6 +844,31 @@
   :root[data-skin="mono"] .conversation { padding: 26px 16px 96px !important; }
   :root[data-skin="mono"] .settings-card.settings-window { padding: 20px 15px !important; }
   :root[data-skin="mono"] .settings-workspace { grid-template-columns: minmax(0, 1fr) !important; }
+  :root[data-skin="mono"] .settings-tabs {
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    padding: 0 0 12px !important;
+    overflow: visible !important;
+    border-right: 0 !important;
+    border-bottom: 1px solid rgba(255, 255, 255, .08) !important;
+  }
+  :root[data-skin="mono"] .settings-tab {
+    width: auto !important;
+    min-height: 36px !important;
+    padding: 8px 13px !important;
+    color: #b0b0b0 !important;
+    background: rgba(255, 255, 255, .035) !important;
+    border: 1px solid rgba(255, 255, 255, .08) !important;
+    border-radius: 999px !important;
+    font-size: 12px !important;
+    white-space: nowrap;
+  }
+  :root[data-skin="mono"] .settings-tab[aria-selected="true"] {
+    color: #050505 !important;
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+  }
   :root[data-skin="mono"] .message.user { max-width: 92%; padding: 13px 17px 15px !important; border-radius: 20px 20px 6px 20px !important; }
   :root[data-skin="mono"] .message-actions { margin-left: 0 !important; }
 }
