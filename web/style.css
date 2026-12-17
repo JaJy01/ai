@@ -2896,6 +2896,7 @@ a.message-attachment:hover { border-color: var(--text); }
 .theme-swatch-dot[data-theme-swatch="focus"] { --swatch: #0f1512; }
 .theme-swatch-dot[data-theme-swatch="search"] { --swatch: #eef7f6; }
 .theme-swatch-dot[data-theme-swatch="studio"] { --swatch: #0c1220; }
+.theme-swatch-dot[data-theme-swatch="mono"] { --swatch: #000000; }
 
 .message.streaming .message-body { color: var(--text); }
 .message-streaming { margin: 0; white-space: pre-wrap; }
@@ -3187,6 +3188,24 @@ a:focus-visible {
   background:
     radial-gradient(ellipse at 30% 0%, rgba(91, 140, 255, .14), transparent 46%),
     var(--page);
+}
+
+:root[data-skin="mono"] {
+  color-scheme: dark;
+  --page: #000000;
+  --sidebar: #0a0a0a;
+  --panel: #111111;
+  --panel-hover: #1a1a1a;
+  --border: #2a2a2a;
+  --muted: #9a9a9a;
+  --text: #ffffff;
+  --accent: #ffffff;
+  --accent-hover: #e6e6e6;
+  --accent-contrast: #000000;
+}
+
+:root[data-skin="mono"] body {
+  background: var(--page);
 }
 
 @media (min-width: 821px) {

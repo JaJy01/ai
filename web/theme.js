@@ -15,6 +15,7 @@
     { id: "focus", label: "Fuoco", mode: "dark", color: "#0f1512", note: "Barra a icone" },
     { id: "search", label: "Ricerca", mode: "light", color: "#eef7f6", note: "Composer in alto" },
     { id: "studio", label: "Studio", mode: "dark", color: "#0c1220", note: "Menu a destra" },
+    { id: "mono", label: "Monocromo", mode: "dark", color: "#000000", note: "Solo bianco e nero" },
   ];
 
   function find(id) {
