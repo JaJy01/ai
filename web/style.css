@@ -3544,3 +3544,12 @@ body { overscroll-behavior-y: contain; }
 /* Servizi locali nelle impostazioni */
 .service-item { display: flex; flex-direction: column; gap: 4px; padding: 8px 0; border-bottom: 1px solid var(--border); }
 .service-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+/* === MONOCROMO: override finale, massima priorita === */
+:root[data-skin="mono"] * { border-radius: 0 !important; }
+:root[data-skin="mono"] body { font-family: "SF Mono", "JetBrains Mono", ui-monospace, monospace !important; background: #000 !important; color: #fff !important; }
+:root[data-skin="mono"] .sidebar, :root[data-skin="mono"] .topbar, :root[data-skin="mono"] .composer, :root[data-skin="mono"] .settings-card, :root[data-skin="mono"] .launcher-card, :root[data-skin="mono"] .app-window { background: #0a0a0a !important; border-color: #2a2a2a !important; }
+:root[data-skin="mono"] .topbar { backdrop-filter: none !important; }
+:root[data-skin="mono"] button, :root[data-skin="mono"] input, :root[data-skin="mono"] textarea, :root[data-skin="mono"] select { border-radius: 0 !important; }
+:root[data-skin="mono"] .new-chat, :root[data-skin="mono"] .app-menu-item, :root[data-skin="mono"] .settings-button, :root[data-skin="mono"] .theme-button, :root[data-skin="mono"] .launcher-trigger { background: #0a0a0a !important; border: 1px solid #2a2a2a !important; color: #fff !important; }
+:root[data-skin="mono"] .welcome-mark { display: none !important; }
