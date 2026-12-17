@@ -11,7 +11,8 @@
     sand: ["light", "sand", "#f6f0e6"],
     focus: ["dark", "focus", "#0f1512"],
     search: ["light", "search", "#eef7f6"],
-    studio: ["dark", "studio", "#0c1220"]
+    studio: ["dark", "studio", "#0c1220"],
+    mono: ["dark", "mono", "#000000"]
   };
   var stored = "dark";
   try {
