@@ -403,9 +403,11 @@ def _tool_local_apps(runtime, arguments, user_text):
 def execute_app_tool(runtime, name, arguments, user_text=None):
     if not isinstance(arguments, dict):
         raise ValueError("Argomenti dello strumento non validi.")
-    arguments = _normalize_arguments(
-        name, tool_text.clean_args(arguments)
-    )
+    if name == "create_pull_request":
+        cleaned_arguments = arguments
+    else:
+        cleaned_arguments = tool_text.clean_args(arguments)
+    arguments = _normalize_arguments(name, cleaned_arguments)
     if (
         user_text is not None
         and runtime._is_planner_mutation(name, arguments)
