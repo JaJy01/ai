@@ -3206,7 +3206,11 @@ a:focus-visible {
 
 :root[data-skin="mono"] body {
   background: var(--page);
+  font-family: "SF Mono", "JetBrains Mono", ui-monospace, monospace;
 }
+:root[data-skin="mono"] .brand-copy strong,
+:root[data-skin="mono"] .topbar h1,
+:root[data-skin="mono"] .welcome h2 { font-family: inherit; }
 
 /* Monocromo: interfaccia moderna, solo bianco e nero, spigoli netti. */
 :root[data-skin="mono"] .sidebar,
@@ -3245,6 +3249,18 @@ a:focus-visible {
 :root[data-skin="mono"] .message.assistant .message-body {
   border: 1px solid var(--border);
 }
+:root[data-skin="mono"] .message {
+  border-bottom: 1px solid var(--border);
+  padding: 16px 0;
+  background: transparent;
+}
+:root[data-skin="mono"] .composer {
+  border-top: 1px solid var(--border);
+  background: var(--page);
+  box-shadow: none;
+}
+:root[data-skin="mono"] .welcome-mark { display: none; }
+:root[data-skin="mono"] .welcome h2 { font-size: 32px; font-weight: 700; }
 
 /* Monocromo: layout moderno a schermo intero, sidebar a cassetto. */
 @media (min-width: 821px) {
