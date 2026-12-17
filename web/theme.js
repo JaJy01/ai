@@ -19,14 +19,14 @@
   ];
 
   function find(id) {
-    return THEMES.find((theme) => theme.id === id) || THEMES[0];
+    return THEMES.find((theme) => theme.id === id) || THEMES.find((theme) => theme.id === "mono") || THEMES[0];
   }
 
   function stored() {
     try {
-      return localStorage.getItem(KEY) || "dark";
+      return localStorage.getItem(KEY) || "mono";
     } catch {
-      return "dark";
+      return "mono";
     }
   }
 
