@@ -151,6 +151,7 @@
 
 /* ---------- Benvenuto ---------- */
 :root[data-skin="mono"] .conversation {
+  overflow-x: hidden !important;
   width: min(100%, 820px) !important;
   padding: 56px clamp(20px, 4vw, 48px) 32px !important;
   scrollbar-color: #333 transparent;
@@ -179,6 +180,8 @@
   line-height: 0.92 !important;
   letter-spacing: -3px !important;
   text-transform: uppercase;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 :root[data-skin="mono"] .welcome-copy {
   max-width: 460px;
@@ -473,7 +476,7 @@
   :root[data-skin="mono"] .sidebar .chat-history-panel,
   :root[data-skin="mono"] .sidebar .user-memory-trigger { display: flex !important; }
   :root[data-skin="mono"] .mobile-menu-button { display: inline-flex !important; }
-  :root[data-skin="mono"] .welcome h2 { font-size: clamp(34px, 12vw, 54px) !important; letter-spacing: -2px !important; }
+  :root[data-skin="mono"] .welcome h2 { font-size: clamp(30px, 9.5vw, 54px) !important; letter-spacing: -1.5px !important; }
   :root[data-skin="mono"] .settings-card.settings-window { padding: 18px 14px !important; }
   :root[data-skin="mono"] .settings-workspace { grid-template-columns: minmax(0, 1fr) !important; }
 }
