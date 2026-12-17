@@ -1691,39 +1691,37 @@ def _proxy_script(prefix, port):
 
 
 def _rewrite_js(data, prefix):
-    """Riscrive i percorsi assoluti dentro i file JavaScript."""
+    """Riscrive solo import dinamici e new URL in JS."""
     base = prefix.rstrip("/") + "/"
     try:
         text = data.decode("utf-8")
     except UnicodeDecodeError:
         return data
-    def fix_double(match):
-        original = match.group(0)
-        if original.startswith('"' + base) or original.startswith(
-            '"' + PROXY_PATH_PREFIX
-        ):
-            return original
-        return '"' + base + match.group(1).lstrip("/")
+    proxy_prefix = PROXY_PATH_PREFIX.lstrip("/").rstrip("/") + "/"
 
-    def fix_single(match):
-        original = match.group(0)
-        if original.startswith("'" + base) or original.startswith(
-            "'" + PROXY_PATH_PREFIX
-        ):
-            return original
-        return "'" + base + match.group(1).lstrip("/")
+    def _rewrite_import(match):
+        quote = match.group(1)
+        path = match.group(2)
+        if path.startswith(proxy_prefix):
+            return match.group(0)
+        return 'import(' + quote + base + path.lstrip("/") + quote
 
-    def fix_backtick(match):
-        original = match.group(0)
-        if original.startswith("`" + base) or original.startswith(
-            "`" + PROXY_PATH_PREFIX
-        ):
-            return original
-        return "`" + base + match.group(1).lstrip("/")
+    text = re.sub(
+        r'import\(\s*(["\'`])/(?!/)([^"\'`]*)\1',
+        _rewrite_import, text,
+    )
 
-    text = re.sub(r'"/(?!/)([^"]*)"', fix_double, text)
-    text = re.sub(r"'/(?!/)([^']*)'", fix_single, text)
-    text = re.sub(r'`/(?!/)([^`]*)`', fix_backtick, text)
+    def _rewrite_url(match):
+        quote = match.group(1)
+        path = match.group(2)
+        if path.startswith(proxy_prefix):
+            return match.group(0)
+        return 'new URL(' + quote + base + path.lstrip("/") + quote
+
+    text = re.sub(
+        r'new URL\(\s*(["\'`])/(?!/)([^"\'`]*)\1',
+        _rewrite_url, text,
+    )
     return text.encode("utf-8")
 
 
