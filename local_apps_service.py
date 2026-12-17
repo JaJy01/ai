@@ -1655,6 +1655,17 @@ PROXY_SCRIPT = r'''
     };
     window.EventSource.prototype = NativeEventSource.prototype;
   }
+  if (window.WebSocket) {
+    var NativeWebSocket = window.WebSocket;
+    window.WebSocket = function (url, protocols) {
+      return new NativeWebSocket(fix(url), protocols);
+    };
+    window.WebSocket.prototype = NativeWebSocket.prototype;
+    window.WebSocket.CONNECTING = NativeWebSocket.CONNECTING;
+    window.WebSocket.OPEN = NativeWebSocket.OPEN;
+    window.WebSocket.CLOSING = NativeWebSocket.CLOSING;
+    window.WebSocket.CLOSED = NativeWebSocket.CLOSED;
+  }
   if (navigator.sendBeacon) {
     var nativeBeacon = navigator.sendBeacon.bind(navigator);
     navigator.sendBeacon = function (url, data) {
@@ -1677,6 +1688,48 @@ def _proxy_script(prefix, port):
         PROXY_SCRIPT.replace("__PREFIX__", json.dumps(prefix))
         .replace("__PORT__", json.dumps(str(int(port))))
     )
+
+
+def _rewrite_js(data, prefix):
+    """Riscrive i percorsi assoluti dentro i file JavaScript."""
+    base = prefix.rstrip("/") + "/"
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError:
+        return data
+    # Riscrive le stringhe tra virgolette che iniziano con "/"
+    # (ma non "//"), aggiungendo il prefisso del proxy.
+    def _already(match_text):
+        return match_text.startswith('"' + base) or match_text.startswith(
+            '"' + PROXY_PATH_PREFIX
+        )
+
+    def fix_double(match):
+        original = match.group(0)
+        if _already(original):
+            return original
+        return '"' + base + match.group(1).lstrip("/")
+
+    def fix_single(match):
+        original = match.group(0)
+        if original.startswith("'" + base) or original.startswith(
+            "'" + PROXY_PATH_PREFIX
+        ):
+            return original
+        return "'" + base + match.group(1).lstrip("/")
+
+    def fix_backtick(match):
+        original = match.group(0)
+        if original.startswith("`" + base) or original.startswith(
+            "`" + PROXY_PATH_PREFIX
+        ):
+            return original
+        return "`" + base + match.group(1).lstrip("/")
+
+    text = re.sub(r'"/(?!/)([^"]*)"', fix_double, text)
+    text = re.sub(r"'/(?!/)([^']*)'", fix_single, text)
+    text = re.sub(r'`/(?!/)([^`]*)`', fix_backtick, text)
+    return text.encode("utf-8")
 
 
 def _rewrite_html(data, prefix, port=0):
@@ -1875,13 +1928,21 @@ def _forward(handler, runtime, method, port, upstream_path, prefix=""):
                 and content_encoding in ("", "identity")
                 and method != "HEAD"
             )
+            rewrite_js = (
+                bool(prefix)
+                and "javascript" in content_type
+                and content_encoding in ("", "identity")
+                and method != "HEAD"
+            )
             for key, value in response.getheaders():
                 lowered = key.lower()
                 if lowered in HOP_BY_HOP_HEADERS:
                     continue
                 if lowered in ("content-security-policy", "content-security-policy-report-only"):
                     continue
-                if rewrite_html and lowered in ("content-length", "etag"):
+                if (rewrite_html or rewrite_js) and lowered in (
+                    "content-length", "etag",
+                ):
                     continue
                 if (
                     lowered == "location"
@@ -1917,6 +1978,8 @@ def _forward(handler, runtime, method, port, upstream_path, prefix=""):
                 data = response.read(MAX_BODY_BYTES)
                 if rewrite_html:
                     data = _rewrite_html(data, prefix, port)
+                if rewrite_js:
+                    data = _rewrite_js(data, prefix)
                 handler.send_header("Content-Length", str(len(data)))
                 handler.end_headers()
                 if method != "HEAD":
