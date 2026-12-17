@@ -1,6 +1,6 @@
-/* Tema Monocromo: interfaccia ridisegnata da zero.
-   Solo bianco e nero. Layout a rail laterale, tipografia editoriale,
-   componenti piatti con bordi netti. */
+/* Tema Monocromo: UI ridisegnata da zero.
+   Struttura "prompt-first": barra di scrittura in alto, conversazione sotto,
+   dock di navigazione flottante in basso. Solo bianco e nero. */
 
 :root[data-skin="mono"] {
   color-scheme: dark;
@@ -25,98 +25,133 @@
   font-family: var(--mono-sans) !important;
   -webkit-font-smoothing: antialiased;
 }
-
 :root[data-skin="mono"] * { border-radius: 0 !important; }
 
-/* ---------- Rail laterale ---------- */
-@media (min-width: 821px) {
-  :root[data-skin="mono"] .layout { display: flex; }
-
-  :root[data-skin="mono"] .sidebar {
-    position: relative;
-    display: flex;
-    flex: 0 0 78px;
-    width: 78px;
-    height: 100%;
-    padding: 20px 10px 16px;
-    align-items: center;
-    background: #000 !important;
-    border-right: 1px solid #1c1c1c !important;
-    overflow: hidden;
-    transform: none !important;
-  }
-  :root[data-skin="mono"] .sidebar-resizer,
-  :root[data-skin="mono"] .brand-copy,
-  :root[data-skin="mono"] .new-chat > span:last-child,
-  :root[data-skin="mono"] .app-menu-item > span:last-child,
-  :root[data-skin="mono"] .sidebar-section-label,
-  :root[data-skin="mono"] .sidebar-note,
-  :root[data-skin="mono"] .window-dock,
-  :root[data-skin="mono"] .sidebar-clock,
-  :root[data-skin="mono"] .sidebar-weather,
-  :root[data-skin="mono"] .sidebar-bottom { display: none !important; }
-
-  :root[data-skin="mono"] .brand {
-    justify-content: center;
-    margin: 0 0 26px;
-  }
-  :root[data-skin="mono"] .brand-icon {
-    width: 42px;
-    height: 42px;
-    font-size: 18px;
-    color: #000 !important;
-    background: #fff !important;
-    border: 0 !important;
-  }
-  :root[data-skin="mono"] .new-chat,
-  :root[data-skin="mono"] .app-menu-item {
-    justify-content: center;
-    width: 46px;
-    min-height: 46px;
-    margin: 0 auto 8px;
-    padding: 0;
-    color: #8f8f8f !important;
-    background: transparent !important;
-    border: 1px solid transparent !important;
-  }
-  :root[data-skin="mono"] .new-chat:hover,
-  :root[data-skin="mono"] .app-menu-item:hover {
-    color: #000 !important;
-    background: #fff !important;
-    border-color: #fff !important;
-  }
-  :root[data-skin="mono"] .new-chat { margin-bottom: 22px; }
-  :root[data-skin="mono"] .app-menu { display: flex; flex-direction: column; gap: 4px; margin: 0; }
+/* ---------- Struttura: main a tutta pagina ---------- */
+:root[data-skin="mono"] .layout {
+  display: block !important;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
 }
+:root[data-skin="mono"] .main {
+  width: 100% !important;
+  height: 100dvh !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #000 !important;
+}
+:root[data-skin="mono"] .mobile-menu-button,
+:root[data-skin="mono"] .sidebar-close,
+:root[data-skin="mono"] .sidebar-backdrop,
+:root[data-skin="mono"] .sidebar-resizer { display: none !important; }
 
-/* ---------- Intestazione ---------- */
-:root[data-skin="mono"] .main { background: #000; }
+/* ---------- Dock di navigazione flottante in basso ---------- */
+:root[data-skin="mono"] .sidebar {
+  position: fixed !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: 18px !important;
+  top: auto !important;
+  transform: translateX(-50%) !important;
+  z-index: 50 !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 5px;
+  width: auto !important;
+  min-width: 0 !important;
+  height: 56px !important;
+  padding: 7px 9px !important;
+  overflow: visible !important;
+  background: #0a0a0a !important;
+  border: 1px solid #2a2a2a !important;
+  box-shadow: none !important;
+}
+:root[data-skin="mono"] .sidebar .sidebar-resizer,
+:root[data-skin="mono"] .sidebar .sidebar-close,
+:root[data-skin="mono"] .sidebar .brand-copy,
+:root[data-skin="mono"] .sidebar .new-chat > span:last-child,
+:root[data-skin="mono"] .sidebar .app-menu-item > span:last-child,
+:root[data-skin="mono"] .sidebar .sidebar-section-label,
+:root[data-skin="mono"] .sidebar .sidebar-note,
+:root[data-skin="mono"] .sidebar .window-dock,
+:root[data-skin="mono"] .sidebar .sidebar-clock,
+:root[data-skin="mono"] .sidebar .sidebar-weather,
+:root[data-skin="mono"] .sidebar .sidebar-bottom,
+:root[data-skin="mono"] .sidebar .chat-history-panel,
+:root[data-skin="mono"] .sidebar .user-memory-trigger { display: none !important; }
 
+:root[data-skin="mono"] .sidebar .brand {
+  justify-content: center;
+  margin: 0 4px 0 0;
+  padding: 0;
+}
+:root[data-skin="mono"] .sidebar .brand-icon {
+  width: 40px;
+  height: 40px;
+  font-size: 17px;
+  color: #000 !important;
+  background: #fff !important;
+  border: 0 !important;
+}
+:root[data-skin="mono"] .sidebar .new-chat,
+:root[data-skin="mono"] .sidebar .app-menu-item {
+  width: 40px !important;
+  height: 40px !important;
+  min-height: 40px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  justify-content: center !important;
+  color: #8f8f8f !important;
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  font-size: 15px;
+}
+:root[data-skin="mono"] .sidebar .new-chat:hover,
+:root[data-skin="mono"] .sidebar .app-menu-item:hover {
+  color: #000 !important;
+  background: #fff !important;
+  border-color: #fff !important;
+}
+:root[data-skin="mono"] .sidebar .app-menu {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  gap: 4px;
+  margin: 0 !important;
+}
+:root[data-skin="mono"] .sidebar .new-chat { margin-right: 4px !important; }
+
+/* ---------- Top bar sottile ---------- */
 :root[data-skin="mono"] .topbar {
+  order: 0;
   max-width: none !important;
-  min-height: 64px !important;
-  padding: 12px clamp(18px, 3vw, 40px) !important;
+  min-height: 58px !important;
+  padding: 10px clamp(16px, 3vw, 36px) !important;
   background: #000 !important;
   border-bottom: 1px solid #1c1c1c !important;
   backdrop-filter: none !important;
   position: sticky;
   top: 0;
   z-index: 3;
+  margin: 0 !important;
 }
-:root[data-skin="mono"] .topbar .eyebrow {
-  display: none !important;
-}
+:root[data-skin="mono"] .topbar .eyebrow { display: none !important; }
 :root[data-skin="mono"] .topbar h1 {
   font-family: var(--mono-mono) !important;
-  font-size: 11px !important;
+  font-size: 10px !important;
   font-weight: 500 !important;
-  letter-spacing: 1.6px !important;
+  letter-spacing: 1.8px !important;
   text-transform: uppercase;
   color: #8f8f8f !important;
 }
-:root[data-skin="mono"] .mobile-menu-button { display: none !important; }
+:root[data-skin="mono"] .topbar-actions { gap: 6px !important; }
 
-/* ---------- Pulsanti e controlli ---------- */
+/* ---------- Controlli: solo contorno ---------- */
 :root[data-skin="mono"] .settings-button,
 :root[data-skin="mono"] .theme-button,
 :root[data-skin="mono"] .launcher-trigger,
@@ -124,13 +159,13 @@
 :root[data-skin="mono"] .voice-button,
 :root[data-skin="mono"] .attach-button,
 :root[data-skin="mono"] .speak-message {
-  min-height: 38px;
-  padding: 0 14px !important;
+  min-height: 36px;
+  padding: 0 12px !important;
   color: #8f8f8f !important;
   background: transparent !important;
   border: 1px solid #262626 !important;
   font-family: var(--mono-mono) !important;
-  font-size: 10px !important;
+  font-size: 9px !important;
   letter-spacing: 1.2px !important;
   text-transform: uppercase;
 }
@@ -147,18 +182,80 @@
 :root[data-skin="mono"] .settings-button span:first-child,
 :root[data-skin="mono"] .theme-button span:first-child,
 :root[data-skin="mono"] .launcher-trigger span:first-child { color: inherit !important; }
-:root[data-skin="mono"] .topbar-actions { gap: 6px !important; }
 
-/* ---------- Benvenuto ---------- */
+/* ---------- Composer in alto (prompt-first) ---------- */
+:root[data-skin="mono"] .composer {
+  order: 1;
+  position: relative;
+  width: min(calc(100% - 32px), 900px) !important;
+  margin: 22px auto 0 !important;
+  padding: 18px 20px 14px !important;
+  background: #0b0b0b !important;
+  border: 1px solid #262626 !important;
+  box-shadow: none !important;
+}
+:root[data-skin="mono"] .composer:focus-within { border-color: #fff !important; }
+:root[data-skin="mono"] .composer textarea {
+  min-height: 54px;
+  padding: 4px 0 !important;
+  color: #fff !important;
+  background: transparent !important;
+  font-family: var(--mono-sans) !important;
+  font-size: 17px !important;
+  line-height: 1.55 !important;
+}
+:root[data-skin="mono"] .composer textarea::placeholder { color: #666 !important; }
+:root[data-skin="mono"] .composer-footer {
+  margin-top: 10px !important;
+  padding-top: 12px;
+  border-top: 1px solid #1c1c1c;
+}
+:root[data-skin="mono"] .composer-footer span,
+:root[data-skin="mono"] #voice-status {
+  color: #666 !important;
+  font-family: var(--mono-mono) !important;
+  font-size: 9px !important;
+  letter-spacing: 0.4px;
+}
+:root[data-skin="mono"] .composer-actions { gap: 6px !important; }
+:root[data-skin="mono"] .send-button {
+  width: 42px !important;
+  height: 42px !important;
+  color: #000 !important;
+  background: #fff !important;
+  border: 0 !important;
+}
+:root[data-skin="mono"] .send-button:hover:not(:disabled) { background: #d9d9d9 !important; }
+:root[data-skin="mono"] .send-button:disabled { background: #262626 !important; color: #666 !important; }
+:root[data-skin="mono"] .voice-button,
+:root[data-skin="mono"] .attach-button { min-width: 42px; min-height: 42px; padding: 0 12px !important; }
+:root[data-skin="mono"] .voice-button.voice-active { color: #000 !important; background: #fff !important; border-color: #fff !important; }
+:root[data-skin="mono"] .prompt-library { background: #000 !important; border-color: #262626 !important; }
+:root[data-skin="mono"] .prompt-library-use,
+:root[data-skin="mono"] .prompt-library-action,
+:root[data-skin="mono"] .prompt-library-delete {
+  color: #fff !important;
+  background: transparent !important;
+  border-color: #262626 !important;
+}
+
+/* ---------- Conversazione sotto il composer ---------- */
 :root[data-skin="mono"] .conversation {
+  order: 3;
+  flex: 1 1 auto;
+  width: min(100%, 900px) !important;
+  margin: 0 auto !important;
+  padding: 36px clamp(18px, 4vw, 44px) 110px !important;
+  overflow-y: auto;
   overflow-x: hidden !important;
-  width: min(100%, 820px) !important;
-  padding: 56px clamp(20px, 4vw, 48px) 32px !important;
   scrollbar-color: #333 transparent;
 }
+:root[data-skin="mono"] .workflow-panel { order: 2; }
+
+/* ---------- Benvenuto editoriale ---------- */
 :root[data-skin="mono"] .welcome {
   align-items: flex-start !important;
-  padding-top: clamp(24px, 6vh, 64px) !important;
+  padding-top: clamp(8px, 3vh, 36px) !important;
   text-align: left !important;
 }
 :root[data-skin="mono"] .welcome-mark { display: none !important; }
@@ -171,13 +268,13 @@
   letter-spacing: 2px;
 }
 :root[data-skin="mono"] .welcome h2 {
-  max-width: 680px;
+  max-width: 720px;
   margin: 0;
   color: #fff !important;
   font-family: var(--mono-sans) !important;
-  font-size: clamp(40px, 7vw, 80px) !important;
+  font-size: clamp(38px, 6.4vw, 76px) !important;
   font-weight: 800 !important;
-  line-height: 0.92 !important;
+  line-height: 0.9 !important;
   letter-spacing: -3px !important;
   text-transform: uppercase;
   overflow-wrap: anywhere;
@@ -193,10 +290,10 @@
   line-height: 1.5 !important;
 }
 :root[data-skin="mono"] .welcome-suggestions {
-  justify-content: flex-start !important;
-  gap: 0 !important;
   display: flex;
   flex-wrap: wrap;
+  justify-content: flex-start !important;
+  gap: 0 !important;
   margin-bottom: 26px;
 }
 :root[data-skin="mono"] .welcome-suggestions button {
@@ -228,15 +325,22 @@
 }
 :root[data-skin="mono"] .welcome-setup:hover { background: #d9d9d9 !important; }
 
-/* ---------- Messaggi ---------- */
+/* ---------- Messaggi: utente a destra in bianco, AI piatta a sinistra ---------- */
 :root[data-skin="mono"] .message {
   display: block !important;
-  margin: 0 0 34px !important;
+  margin: 0 0 26px !important;
   padding: 0 0 0 18px !important;
   border-left: 2px solid #262626 !important;
   border-bottom: 0 !important;
 }
-:root[data-skin="mono"] .message.user { border-left-color: #fff !important; }
+:root[data-skin="mono"] .message.user {
+  max-width: 82%;
+  margin-left: auto !important;
+  padding: 16px 20px !important;
+  color: #000 !important;
+  background: #fff !important;
+  border-left: 0 !important;
+}
 :root[data-skin="mono"] .message-role {
   display: inline-block !important;
   width: auto !important;
@@ -250,7 +354,7 @@
   letter-spacing: 1.6px !important;
   text-transform: uppercase;
 }
-:root[data-skin="mono"] .message.user .message-role { color: #fff !important; }
+:root[data-skin="mono"] .message.user .message-role { color: #000 !important; }
 :root[data-skin="mono"] .message-body {
   padding: 0 !important;
   color: #d9d9d9 !important;
@@ -258,6 +362,7 @@
   font-size: 15px !important;
   line-height: 1.72 !important;
 }
+:root[data-skin="mono"] .message.user .message-body { color: #000 !important; }
 :root[data-skin="mono"] .message-body h1,
 :root[data-skin="mono"] .message-body h2,
 :root[data-skin="mono"] .message-body h3,
@@ -266,74 +371,25 @@
   font-family: var(--mono-sans) !important;
   letter-spacing: -0.5px;
 }
+:root[data-skin="mono"] .message.user .message-body h1,
+:root[data-skin="mono"] .message.user .message-body h2,
+:root[data-skin="mono"] .message.user .message-body h3 { color: #000 !important; }
 :root[data-skin="mono"] .message-body pre,
 :root[data-skin="mono"] .message-body :not(pre) > code,
 :root[data-skin="mono"] .approval-card pre,
 :root[data-skin="mono"] .tool-event pre {
+  color: #fff !important;
   background: #0b0b0b !important;
   border: 1px solid #262626 !important;
-  color: #fff !important;
   font-family: var(--mono-mono) !important;
 }
-:root[data-skin="mono"] .message-body blockquote { border-left-color: #fff !important; color: #bdbdbd !important; }
+:root[data-skin="mono"] .message-body blockquote { color: #bdbdbd !important; border-left-color: #fff !important; }
 :root[data-skin="mono"] .message-body a { color: #fff !important; }
 
-/* ---------- Composer ---------- */
-:root[data-skin="mono"] .composer {
-  width: min(calc(100% - 32px), 820px) !important;
-  margin: 0 auto 22px !important;
-  padding: 16px 18px 12px !important;
-  background: #0b0b0b !important;
-  border: 1px solid #262626 !important;
-  box-shadow: none !important;
-}
-:root[data-skin="mono"] .composer:focus-within { border-color: #fff !important; }
-:root[data-skin="mono"] .composer textarea {
-  padding: 4px 0 !important;
-  color: #fff !important;
-  background: transparent !important;
-  font-family: var(--mono-sans) !important;
-  font-size: 15px !important;
-  line-height: 1.6 !important;
-}
-:root[data-skin="mono"] .composer textarea::placeholder { color: #666 !important; }
-:root[data-skin="mono"] .composer-footer {
-  margin-top: 10px !important;
-  padding-top: 10px;
-  border-top: 1px solid #1c1c1c;
-}
-:root[data-skin="mono"] .composer-footer span,
-:root[data-skin="mono"] #voice-status {
-  color: #666 !important;
-  font-family: var(--mono-mono) !important;
-  font-size: 9px !important;
-  letter-spacing: 0.4px;
-}
-:root[data-skin="mono"] .composer-actions { gap: 6px !important; }
-:root[data-skin="mono"] .send-button {
-  width: 40px !important;
-  height: 40px !important;
-  color: #000 !important;
-  background: #fff !important;
-  border: 0 !important;
-}
-:root[data-skin="mono"] .send-button:hover:not(:disabled) { background: #d9d9d9 !important; }
-:root[data-skin="mono"] .send-button:disabled { background: #262626 !important; color: #666 !important; }
-:root[data-skin="mono"] .voice-button,
-:root[data-skin="mono"] .attach-button { min-width: 40px; min-height: 40px; padding: 0 12px !important; }
-:root[data-skin="mono"] .voice-button.voice-active { color: #000 !important; background: #fff !important; border-color: #fff !important; }
-:root[data-skin="mono"] .prompt-library { background: #0b0b0b !important; border-color: #262626 !important; }
-:root[data-skin="mono"] .prompt-library-use,
-:root[data-skin="mono"] .prompt-library-action,
-:root[data-skin="mono"] .prompt-library-delete {
-  background: transparent !important;
-  border-color: #262626 !important;
-  color: #fff !important;
-}
-
-/* ---------- Impostazioni ---------- */
+/* ---------- Impostazioni a tutto schermo ---------- */
 :root[data-skin="mono"] .settings-overlay {
-  background: rgba(0, 0, 0, .88) !important;
+  padding: 0 !important;
+  background: #000 !important;
   backdrop-filter: none !important;
 }
 :root[data-skin="mono"] .settings-card,
@@ -344,13 +400,15 @@
   box-shadow: none !important;
 }
 :root[data-skin="mono"] .settings-card.settings-window {
-  width: min(100%, 1040px) !important;
-  max-height: min(92dvh, 860px) !important;
-  padding: 28px !important;
+  width: 100% !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  padding: 30px clamp(18px, 4vw, 48px) !important;
+  border: 0 !important;
 }
 :root[data-skin="mono"] .settings-heading h2 {
   font-family: var(--mono-sans) !important;
-  font-size: 26px !important;
+  font-size: 28px !important;
   font-weight: 800 !important;
   letter-spacing: -1px !important;
   text-transform: uppercase;
@@ -361,7 +419,7 @@
   letter-spacing: 2px;
 }
 :root[data-skin="mono"] .settings-description { color: #8f8f8f !important; }
-:root[data-skin="mono"] .settings-workspace { grid-template-columns: 240px minmax(0, 1fr) !important; gap: 24px !important; }
+:root[data-skin="mono"] .settings-workspace { grid-template-columns: 260px minmax(0, 1fr) !important; gap: 32px !important; }
 :root[data-skin="mono"] .settings-tabs { border-right-color: #1c1c1c !important; }
 :root[data-skin="mono"] .settings-tab {
   color: #8f8f8f !important;
@@ -440,6 +498,7 @@
 :root[data-skin="mono"] .close-button:hover { color: #fff !important; background: transparent !important; }
 
 /* ---------- Launcher ---------- */
+:root[data-skin="mono"] .launcher-overlay { background: rgba(0, 0, 0, .9) !important; backdrop-filter: none !important; }
 :root[data-skin="mono"] .launcher-input-row { border-bottom: 1px solid #262626 !important; }
 :root[data-skin="mono"] .launcher-input-row input {
   color: #fff !important;
@@ -456,27 +515,30 @@
 /* ---------- Mobile ---------- */
 @media (max-width: 820px) {
   :root[data-skin="mono"] .sidebar {
-    position: fixed;
-    top: 0;
-    left: 0;
-    bottom: 0;
-    z-index: 60;
-    width: 280px;
-    transform: translateX(-100%);
-    transition: transform .2s ease;
-    align-items: stretch;
-    padding: 20px 16px;
-    overflow-y: auto;
+    left: 50% !important;
+    bottom: 12px !important;
+    height: 52px !important;
+    padding: 6px 8px !important;
+    max-width: calc(100vw - 16px);
   }
-  :root[data-skin="mono"] body.sidebar-open .sidebar { transform: translateX(0); }
-  :root[data-skin="mono"] .sidebar .brand-copy,
-  :root[data-skin="mono"] .sidebar .new-chat > span:last-child,
-  :root[data-skin="mono"] .sidebar .app-menu-item > span:last-child,
-  :root[data-skin="mono"] .sidebar .sidebar-section-label,
-  :root[data-skin="mono"] .sidebar .chat-history-panel,
-  :root[data-skin="mono"] .sidebar .user-memory-trigger { display: flex !important; }
-  :root[data-skin="mono"] .mobile-menu-button { display: inline-flex !important; }
-  :root[data-skin="mono"] .welcome h2 { font-size: clamp(30px, 9.5vw, 54px) !important; letter-spacing: -1.5px !important; }
+  :root[data-skin="mono"] .sidebar .brand-icon,
+  :root[data-skin="mono"] .sidebar .new-chat,
+  :root[data-skin="mono"] .sidebar .app-menu-item {
+    width: 36px !important;
+    height: 36px !important;
+    min-height: 36px !important;
+  }
+  :root[data-skin="mono"] .sidebar .brand-icon { font-size: 15px; }
+  :root[data-skin="mono"] .welcome h2 {
+    font-size: clamp(30px, 9.5vw, 54px) !important;
+    letter-spacing: -1.5px !important;
+  }
+  :root[data-skin="mono"] .composer {
+    margin-top: 14px !important;
+    padding: 14px 14px 11px !important;
+  }
+  :root[data-skin="mono"] .conversation { padding: 24px 16px 90px !important; }
   :root[data-skin="mono"] .settings-card.settings-window { padding: 18px 14px !important; }
   :root[data-skin="mono"] .settings-workspace { grid-template-columns: minmax(0, 1fr) !important; }
+  :root[data-skin="mono"] .message.user { max-width: 92%; }
 }
