@@ -463,7 +463,8 @@ let selectedCalendarDate = dateKey(new Date());
 const openWindows = new Map();
 
 function setSidebarOpen(open) {
-  const isOpen = Boolean(open) && mobileSidebarQuery.matches;
+  const monoSkin = document.documentElement.dataset.skin === "mono";
+  const isOpen = Boolean(open) && (mobileSidebarQuery.matches || monoSkin);
   document.body.classList.toggle("sidebar-open", isOpen);
   sidebarToggle.setAttribute("aria-expanded", String(isOpen));
   sidebarBackdrop.hidden = !isOpen;

@@ -3246,6 +3246,39 @@ a:focus-visible {
   border: 1px solid var(--border);
 }
 
+/* Monocromo: layout moderno a schermo intero, sidebar a cassetto. */
+@media (min-width: 821px) {
+  :root[data-skin="mono"] .mobile-menu-button { display: inline-flex; }
+  :root[data-skin="mono"] .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 280px;
+    transform: translateX(-100%);
+    transition: transform .2s ease;
+    z-index: 60;
+    box-shadow: none;
+  }
+  :root[data-skin="mono"] body.sidebar-open .sidebar { transform: translateX(0); }
+  :root[data-skin="mono"] .sidebar-backdrop { display: block; }
+  :root[data-skin="mono"] .sidebar-backdrop[hidden] { display: none; }
+  :root[data-skin="mono"] .main {
+    margin-left: 0;
+    max-width: 100%;
+  }
+  :root[data-skin="mono"] .conversation,
+  :root[data-skin="mono"] .composer,
+  :root[data-skin="mono"] .topbar {
+    max-width: 820px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  :root[data-skin="mono"] .topbar {
+    position: static;
+  }
+}
+
 @media (min-width: 821px) {
   /* Fuoco: barra a icone che si apre al passaggio, lettura centrata. */
   :root[data-skin="focus"] .sidebar {
