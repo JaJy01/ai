@@ -1722,6 +1722,11 @@ def _rewrite_js(data, prefix):
         r'new URL\(\s*(["\'`])/(?!/)([^"\'`]*)\1',
         _rewrite_url, text,
     )
+    # n8n usa window.BASE_PATH per costruire URL: punta al proxy.
+    text = re.sub(
+        r"window\.BASE_PATH\s*=\s*['\"]/?['\"]",
+        "window.BASE_PATH = '" + base + "'", text,
+    )
     return text.encode("utf-8")
 
 
