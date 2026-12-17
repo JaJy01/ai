@@ -1,7 +1,7 @@
 /* Tema Monocromo: UI editoriale, piatta, solo bianco e nero.
-   Struttura "prompt-first": composer in alto, conversazione sotto,
-   dock di navigazione flottante in basso. Niente gradienti, niente
-   vetro sfocato, niente aloni luminosi. */
+   Conversazione sopra, barra di scrittura in basso sopra il dock
+di navigazione flottante. Niente gradienti, niente vetro sfocato,
+   niente aloni luminosi. */
 
 :root[data-skin="mono"] {
   color-scheme: dark;
@@ -222,12 +222,13 @@
   font-size: 9px;
 }
 
-/* ---------- Composer: scheda in alto, piatta ---------- */
+/* ---------- Composer: barra in basso sopra il dock, piatta ---------- */
 :root[data-skin="mono"] .composer {
-  order: 1;
+  order: 3;
+  flex: none;
   position: relative;
   width: min(calc(100% - 32px), 920px) !important;
-  margin: 28px auto 0 !important;
+  margin: 0 auto 86px !important;
   padding: 18px 20px 14px !important;
   background: var(--panel) !important;
   border: 1px solid var(--mono-line) !important;
@@ -321,13 +322,14 @@
   border-color: var(--mono-line-strong) !important;
 }
 
-/* ---------- Conversazione sotto il composer ---------- */
+/* ---------- Conversazione sopra il composer ---------- */
 :root[data-skin="mono"] .conversation {
-  order: 3;
+  order: 1;
   flex: 1 1 auto;
+  min-height: 0;
   width: min(100%, 920px) !important;
   margin: 0 auto !important;
-  padding: 36px clamp(18px, 4vw, 42px) 110px !important;
+  padding: 36px clamp(18px, 4vw, 42px) 24px !important;
   overflow-y: auto;
   overflow-x: hidden !important;
   scrollbar-color: rgba(255, 255, 255, .22) transparent;
@@ -835,12 +837,13 @@
   :root[data-skin="mono"] .welcome-copy { font-size: 14px !important; margin: 18px 0 24px !important; }
   :root[data-skin="mono"] .composer {
     width: calc(100% - 20px) !important;
-    margin-top: 14px !important;
-    padding: 14px 14px 12px !important;
+    margin: 0 auto 74px !important;
+    padding: 12px 12px 10px !important;
     border-radius: 14px !important;
   }
-  :root[data-skin="mono"] .composer textarea { font-size: 15px !important; min-height: 46px; }
-  :root[data-skin="mono"] .conversation { padding: 26px 16px 90px !important; }
+  :root[data-skin="mono"] .composer textarea { font-size: 15px !important; min-height: 42px; }
+  :root[data-skin="mono"] .composer-footer { margin-top: 8px !important; padding-top: 8px; }
+  :root[data-skin="mono"] .conversation { padding: 26px 16px 16px !important; }
   :root[data-skin="mono"] .settings-card.settings-window { padding: 20px 15px !important; }
   :root[data-skin="mono"] .settings-workspace { grid-template-columns: minmax(0, 1fr) !important; }
   :root[data-skin="mono"] .settings-tabs {
