@@ -3208,6 +3208,44 @@ a:focus-visible {
   background: var(--page);
 }
 
+/* Monocromo: interfaccia moderna, solo bianco e nero, spigoli netti. */
+:root[data-skin="mono"] .sidebar,
+:root[data-skin="mono"] .topbar,
+:root[data-skin="mono"] .composer,
+:root[data-skin="mono"] .settings-card,
+:root[data-skin="mono"] .launcher-card,
+:root[data-skin="mono"] .app-window,
+:root[data-skin="mono"] .new-chat,
+:root[data-skin="mono"] .app-menu-item,
+:root[data-skin="mono"] .settings-button,
+:root[data-skin="mono"] .theme-button,
+:root[data-skin="mono"] .launcher-trigger,
+:root[data-skin="mono"] input,
+:root[data-skin="mono"] textarea,
+:root[data-skin="mono"] select,
+:root[data-skin="mono"] button {
+  border-radius: 0;
+}
+:root[data-skin="mono"] .brand,
+:root[data-skin="mono"] .topbar h1,
+:root[data-skin="mono"] .welcome h2,
+:root[data-skin="mono"] .settings-heading h2 {
+  font-family: "SF Mono", "JetBrains Mono", ui-monospace, monospace;
+  letter-spacing: -0.5px;
+}
+:root[data-skin="mono"] .topbar {
+  backdrop-filter: none;
+  background: var(--page);
+  border-bottom: 1px solid var(--border);
+}
+:root[data-skin="mono"] .sidebar {
+  border-right: 1px solid var(--border);
+}
+:root[data-skin="mono"] .message.user .message-body,
+:root[data-skin="mono"] .message.assistant .message-body {
+  border: 1px solid var(--border);
+}
+
 @media (min-width: 821px) {
   /* Fuoco: barra a icone che si apre al passaggio, lettura centrata. */
   :root[data-skin="focus"] .sidebar {
