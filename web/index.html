@@ -16,6 +16,7 @@
   <script src="/theme-boot.js"></script>
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/bots.css">
+  <link rel="stylesheet" href="/mono.css">
   <script src="/theme.js" defer></script>
   <script src="/app.js?v=mobile-1" defer></script>
   <script src="/prompt-library.js" defer></script>
@@ -725,12 +726,12 @@
                       <button class="telegram-action" id="update-restart" type="button">Solo riavvio</button>
                       <button class="telegram-action" id="update-rollback" type="button">Ripristina versione precedente</button>
                     </div>
-                    <p class="field-help">Nell'hosting l'aggiornamento arriva con il deploy del repository; in locale NOKK usa Git in fast-forward e non tocca le modifiche locali. Dopo il riavvio la pagina si ricarica da sola: attendi qualche secondo.</p>
+                    <p class="field-help">L'aggiornamento usa Git in fast-forward e non tocca le modifiche locali. Dopo il riavvio la pagina si ricarica da sola: attendi qualche secondo.</p>
                     <p class="field-help">Health check: <a href="/api/health" target="_blank" rel="noopener">/api/health</a>. Se la nuova versione non parte, “Ripristina versione precedente” torna all'ultimo commit applicato.</p>
                     <details class="update-changelog" id="update-changelog" open>
                       <summary>Novità di questa versione</summary>
                       <ul id="update-changelog-list">
-                        <li><strong>Password</strong> — accesso con sessione al posto del pop-up Basic e pagina di login dedicata.</li>
+                        <li><strong>Password</strong> — accesso con sessione al posto del pop-up Basic, impostabile da Impostazioni → Sicurezza.</li>
                         <li><strong>Controlli macchina</strong> — volume, riproduzione, notifiche e blocco schermo dalla chat, con carico, memoria e temperatura.</li>
                         <li><strong>Voce</strong> — scelta della voce del browser, velocità e tono salvati, prova voce e wake word più tollerante.</li>
                         <li><strong>Tema</strong> — la scelta resta al caricamento senza script inline, con favicon dedicata.</li>
@@ -786,11 +787,11 @@
                       <button class="telegram-action" id="security-logout" type="button" hidden>Esci da questo dispositivo</button>
                       <button class="telegram-action" id="security-logout-all" type="button" hidden>Esci da tutti i dispositivi</button>
                     </div>
-                    <p class="field-help" id="security-help">Con la password attiva chi apre NOKK deve accedere prima di vedere chat, impostazioni e API. Le sessioni durano sette giorni sul dispositivo.</p>
+                    <p class="field-help" id="security-help">Con la password attiva chi apre NOKK deve accedere prima di vedere chat, impostazioni e API. La password è salvata solo come hash sul dispositivo; le sessioni durano sette giorni.</p>
                     <p class="voice-settings-title">Ultimi accessi</p>
                     <p class="field-help" id="security-logins-help">Gli ultimi 15 indirizzi IP che hanno effettuato l'accesso, con piattaforma e data.</p>
                     <ul class="activity-list" id="security-logins"></ul>
-                    <p class="field-help">Nell'hosting la password arriva da <code>APP_PASSWORD</code> tra i segreti del servizio: qui il campo resta bloccato.</p>
+                    <p class="field-help">Se preferisci gestirla da terminale, imposta <code>NOKK_PASSWORD</code> e riavvia NOKK: in quel caso il campo qui sopra resta bloccato.</p>
                   </div>
                 </section>
                 <section class="settings-panel" id="settings-panel-users" role="tabpanel" aria-labelledby="settings-tab-users" data-settings-panel="users" hidden>
