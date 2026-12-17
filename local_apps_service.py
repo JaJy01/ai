@@ -1701,10 +1701,12 @@ def _rewrite_js(data, prefix):
 
     def _rewrite_import(match):
         quote = match.group(1)
-        path = match.group(2)
-        if path.startswith(proxy_prefix):
+        path = match.group(2).lstrip("/")
+        if path.startswith(proxy_prefix) or not (
+            path.startswith("assets/") or path.startswith("static/")
+        ):
             return match.group(0)
-        return 'import(' + quote + base + path.lstrip("/") + quote
+        return 'import(' + quote + base + path + quote
 
     text = re.sub(
         r'import\(\s*(["\'`])/(?!/)([^"\'`]*)\1',
@@ -1713,20 +1715,24 @@ def _rewrite_js(data, prefix):
 
     def _rewrite_url(match):
         quote = match.group(1)
-        path = match.group(2)
-        if path.startswith(proxy_prefix):
+        path = match.group(2).lstrip("/")
+        if path.startswith(proxy_prefix) or not (
+            path.startswith("assets/") or path.startswith("static/")
+        ):
             return match.group(0)
-        return 'new URL(' + quote + base + path.lstrip("/") + quote
+        return 'new URL(' + quote + base + path + quote
 
     text = re.sub(
         r'new URL\(\s*(["\'`])/(?!/)([^"\'`]*)\1',
         _rewrite_url, text,
     )
+    # n8n usa window.BASE_PATH per costruire URL: punta al proxy.
     text = re.sub(
         r"window\.BASE_PATH\s*=\s*['\"]/?['\"]",
         "window.BASE_PATH = '" + base + "'", text,
     )
     return text.encode("utf-8")
+
 
 
 def _rewrite_html(data, prefix, port=0):
