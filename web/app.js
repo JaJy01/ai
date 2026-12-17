@@ -463,7 +463,8 @@ let selectedCalendarDate = dateKey(new Date());
 const openWindows = new Map();
 
 function setSidebarOpen(open) {
-  const isOpen = Boolean(open) && mobileSidebarQuery.matches;
+  const monoSkin = document.documentElement.dataset.skin === "mono";
+  const isOpen = Boolean(open) && (mobileSidebarQuery.matches || monoSkin);
   document.body.classList.toggle("sidebar-open", isOpen);
   sidebarToggle.setAttribute("aria-expanded", String(isOpen));
   sidebarBackdrop.hidden = !isOpen;
@@ -4530,8 +4531,8 @@ function splitCommit(entry) {
   return { sha: sha.trim(), subject: subject || text.trim() };
 }
 
-// Il changelog segue i commit reali quando il backend li conosce: prima quelli
-// da installare, poi quelli già presenti. Senza dati Git resta l'elenco statico.
+// Il changelog segue i commit reali: prima quelli da installare, poi quelli già
+// presenti in HEAD. Senza dati Git resta l'elenco statico scritto nella pagina.
 function renderUpdateChangelog(result) {
   if (!updateChangelogList || !result) return;
   const recent = Array.isArray(result.recent) ? result.recent : [];
@@ -4561,10 +4562,11 @@ async function refreshUpdateButton() {
     const result = await sendMaintenance("check");
     syncUpdateButton(result);
     renderUpdateChangelog(result);
-    if (result.hosted) {
-      updateStatus.textContent = result.message || "L'hosting si aggiorna con il deploy del repository.";
+    const version = result.head ? ` ${result.head}` : "";
+    if (result.available) {
+      updateStatus.textContent = `Aggiornamento disponibile: ${result.behind} commit su ${result.branch}.`;
     } else if (!result.dirty) {
-      updateStatus.textContent = `NOKK è aggiornato (${result.branch}).`;
+      updateStatus.textContent = `NOKK è aggiornato (${result.branch}${version}).`;
     }
   } catch {
     updateOpenButton.hidden = true;
@@ -4578,15 +4580,14 @@ updateCheckButton.addEventListener("click", async () => {
     const result = await sendMaintenance("check");
     syncUpdateButton(result);
     renderUpdateChangelog(result);
-    if (result.hosted) {
-      updateStatus.textContent = result.message || "L'hosting si aggiorna con il deploy del repository.";
-    } else if (result.dirty) {
-      updateStatus.textContent = `Ci sono modifiche locali: l'aggiornamento automatico è disattivato finché non le metti da parte. Versione installata:${result.head} (${result.branch}).`;
+    const version = result.head ? ` ${result.head}` : "";
+    if (result.dirty) {
+      updateStatus.textContent = `Ci sono modifiche locali: l'aggiornamento automatico è disattivato finché non le metti da parte. Versione installata:${version} (${result.branch}).`;
     } else if (result.available) {
       const commits = (result.commits || []).slice(0, 5).join(" · ");
       updateStatus.textContent = `Aggiornamento disponibile: ${result.behind} commit su ${result.branch}. ${commits}`;
     } else {
-      updateStatus.textContent = `NOKK è aggiornato (${result.branch}).`;
+      updateStatus.textContent = `NOKK è aggiornato (${result.branch}${version}).`;
     }
   } catch (error) {
     updateStatus.textContent = error.message;
@@ -4638,8 +4639,8 @@ function renderSecuritySettings(session) {
   securityLogoutAll.hidden = !enabled;
   renderLoginHistory(session.logins);
   if (session.source === "env") {
-    securityStatus.textContent = "Protezione attiva: la password dell'hosting arriva da APP_PASSWORD.";
-    securityHelp.textContent = "La password è gestita dai segreti del servizio (APP_PASSWORD): per cambiarla aggiorna il segreto e riavvia il deploy.";
+    securityStatus.textContent = "Protezione attiva: la password arriva da NOKK_PASSWORD.";
+    securityHelp.textContent = "La password è gestita dalla variabile d'ambiente NOKK_PASSWORD: per cambiarla modifica quella e riavvia NOKK.";
   } else if (enabled) {
     securityStatus.textContent = "Protezione attiva: per entrare serve la password.";
   } else {
