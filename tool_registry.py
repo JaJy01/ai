@@ -11,6 +11,7 @@ import bots
 import cicada_service
 import local_apps_service
 import personal_data
+import shared_memory
 import tool_text
 
 
@@ -94,6 +95,38 @@ def _tool_remember_fact(runtime, arguments, user_text):
 @_tool("forget_fact")
 def _tool_forget_fact(runtime, arguments, user_text):
     return runtime.forget_user_memory(arguments.get("fact"))
+
+
+@_tool("save_memory")
+def _tool_save_memory(runtime, arguments, user_text):
+    return shared_memory.add_memory(
+        shared_memory.loader, shared_memory.saver, arguments.get("text"),
+    )
+
+
+@_tool("update_memory")
+def _tool_update_memory(runtime, arguments, user_text):
+    return shared_memory.update_memory(
+        shared_memory.loader, shared_memory.saver,
+        arguments.get("id"), arguments.get("text"),
+    )
+
+
+@_tool("forget_memory")
+def _tool_forget_memory(runtime, arguments, user_text):
+    return shared_memory.forget_memory(
+        shared_memory.loader, shared_memory.saver,
+        arguments.get("id"), arguments.get("text"),
+    )
+
+
+@_tool("list_memories")
+def _tool_list_memories(runtime, arguments, user_text):
+    return {
+        "memories": shared_memory.validate_records(
+            shared_memory.loader() if callable(shared_memory.loader) else []
+        )
+    }
 
 
 @_tool("claude_plugin")

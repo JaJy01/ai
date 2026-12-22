@@ -235,6 +235,77 @@ APP_TOOLS = [
         },
     },
     {
+        "name": "save_memory",
+        "description": (
+            "Salva un ricordo a lungo termine condiviso fra tutte le chat e i "
+            "client (web, mobile, terminale, dock). Usalo quando l'utente dice "
+            "esplicitamente di ricordare qualcosa o esprime una preferenza "
+            "stabile (chi è, i suoi progetti, come vuole lavorare). Non salvare "
+            "password, chiavi API, token o altri segreti. Se esiste già, non lo "
+            "duplicare."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "text": {
+                    "type": "string",
+                    "description": "Ricordo breve, massimo 1000 caratteri.",
+                },
+            },
+            "required": ["text"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "update_memory",
+        "description": (
+            "Corregge il testo di un ricordo a lungo termine esistente, "
+            "mantenendo il suo identificativo. Usalo quando l'utente chiede di "
+            "aggiornare o correggere un ricordo. Usa list_memories per trovare "
+            "l'id."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "id": {"type": "string"},
+                "text": {"type": "string", "description": "Nuovo testo del ricordo."},
+            },
+            "required": ["id", "text"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "forget_memory",
+        "description": (
+            "Elimina un ricordo a lungo termine. Usalo solo quando l'utente "
+            "chiede di dimenticare qualcosa. Passa id oppure il testo esatto; "
+            "usa list_memories per trovare l'id."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "id": {"type": "string"},
+                "text": {"type": "string"},
+            },
+            "required": [],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "list_memories",
+        "description": (
+            "Elenca i ricordi a lungo termine condivisi, con id e data. Usalo "
+            "per controllare cosa è in memoria o per trovare l'id di un ricordo "
+            "da aggiornare o dimenticare."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {},
+            "required": [],
+            "additionalProperties": False,
+        },
+    },
+    {
         "name": "remember_fact",
         "description": (
             "Salva un fatto personale che l'utente chiede esplicitamente di "

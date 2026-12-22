@@ -21,6 +21,7 @@
   <script src="/app.js?v=mobile-1" defer></script>
   <script src="/prompt-library.js" defer></script>
   <script src="/bots.js" defer></script>
+  <script src="/shared-memory.js" defer></script>
 </head>
 <body>
   <svg class="icon-sprite" aria-hidden="true" focusable="false">
@@ -289,6 +290,9 @@
                 <button class="settings-tab" id="settings-tab-personality" type="button" role="tab" aria-selected="false" aria-controls="settings-panel-personality" data-settings-tab="personality" tabindex="-1">
                   <span class="section-index">03</span><span>Personalità<small>Istruzioni permanenti</small></span>
                 </button>
+                <button class="settings-tab" id="settings-tab-memory" type="button" role="tab" aria-selected="false" aria-controls="settings-panel-memory" data-settings-tab="memory" tabindex="-1">
+                  <span class="section-index">·</span><span>Memoria<small>Ricordi condivisi fra le chat</small></span>
+                </button>
                 <button class="settings-tab" id="settings-tab-voice" type="button" role="tab" aria-selected="false" aria-controls="settings-panel-voice" data-settings-tab="voice" tabindex="-1">
                   <span class="section-index">04</span><span>Voce<small>Wake word e sintesi vocale</small></span>
                 </button>
@@ -436,6 +440,20 @@
                   <textarea id="system-prompt" name="system_prompt" rows="5" maxlength="10000"
                     placeholder="Es. Rispondi in italiano, in modo chiaro e conciso."></textarea>
                   <p class="field-help">Queste istruzioni vengono aggiunte a ogni conversazione. Lascia vuoto per usare le istruzioni predefinite.</p>
+                </section>
+                <section class="settings-panel" id="settings-panel-memory" role="tabpanel" aria-labelledby="settings-tab-memory" data-settings-panel="memory" hidden>
+                  <div class="shared-memory-settings">
+                    <p class="voice-settings-title">Memoria a lungo termine</p>
+                    <p class="field-help">Questi ricordi valgono in tutte le chat e per tutti i client collegati a questo account: web, NOKK Mobile, NOKK CLI e dock. NOKK li aggiunge al contesto e può salvarli da solo quando gli chiedi di ricordare qualcosa. Non inserire password, chiavi API o token: i segreti vengono rifiutati.</p>
+                    <p class="telegram-status" id="shared-memory-status" role="status">Apri questa sezione per caricare i ricordi.</p>
+                    <ul class="activity-list shared-memory-list" id="shared-memory-list"></ul>
+                    <label for="shared-memory-new">Nuovo ricordo</label>
+                    <input id="shared-memory-new" type="text" maxlength="1000" autocomplete="off" placeholder="Es. Preferisco risposte brevi, in italiano.">
+                    <div class="telegram-actions">
+                      <button class="telegram-action" id="shared-memory-add" type="button">Aggiungi ricordo</button>
+                      <button class="telegram-action" id="shared-memory-refresh" type="button">Aggiorna elenco</button>
+                    </div>
+                  </div>
                 </section>
                 <section class="settings-panel" id="settings-panel-voice" role="tabpanel" aria-labelledby="settings-tab-voice" data-settings-panel="voice" hidden>
                   <div class="voice-settings">

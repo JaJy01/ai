@@ -123,7 +123,9 @@ class ProviderTests(unittest.TestCase):
                 self.assertEqual(names, [
                     "get_app_data", "control_machine", "manage_planner_item",
                     "manage_workflow",
-                    "save_timetable", "remember_fact", "forget_fact",
+                    "save_timetable", "save_memory", "update_memory",
+                    "forget_memory", "list_memories",
+                    "remember_fact", "forget_fact",
                     "claude_plugin", "godseye", "world_view",
                     "web_search",
                     "fetch_url",

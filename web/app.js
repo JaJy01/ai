@@ -754,6 +754,7 @@ async function loadOllamaModels() {
 const SETTINGS_TAB_PERMISSION = {
   connection: "connection",
   images: "settings",
+  memory: "memory",
   environment: "settings",
   personality: "settings",
   voice: "settings",
@@ -883,6 +884,9 @@ function activateSettingsTab(name = "", { focus = false } = {}) {
   if (settingsPanels) settingsPanels.scrollTop = 0;
   if (target.dataset.settingsTab === "environment" && !settingsOverlay.hidden) {
     void loadEnvironment();
+  }
+  if (target.dataset.settingsTab === "memory" && !settingsOverlay.hidden) {
+    window.nokkLoadSharedMemories?.();
   }
   // The tab strip can be taller than its column: keep the chosen tab in sight.
   target.scrollIntoView?.({ block: "nearest", inline: "nearest" });

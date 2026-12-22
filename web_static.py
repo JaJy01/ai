@@ -39,6 +39,9 @@ def static_files():
             WEB_DIR / "prompt-library.js", "text/javascript; charset=utf-8",
         ),
         "/bots.js": (WEB_DIR / "bots.js", "text/javascript; charset=utf-8"),
+        "/shared-memory.js": (
+            WEB_DIR / "shared-memory.js", "text/javascript; charset=utf-8",
+        ),
         "/bots.css": (WEB_DIR / "bots.css", "text/css; charset=utf-8"),
         "/style.css": (WEB_DIR / "style.css", "text/css; charset=utf-8"),
         "/mono.css": (WEB_DIR / "mono.css", "text/css; charset=utf-8"),

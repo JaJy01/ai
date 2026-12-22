@@ -704,7 +704,7 @@ MAX_PULL_REQUEST_FILES = 20
 MAX_PULL_REQUEST_FILE_BYTES = 200_000
 PROTECTED_REPOSITORY_NAMES = frozenset({
     "config.json", "workflows.json", "planner.json", "telegram.json",
-    "chats.json", "memories.json", "jobs.json",
+    "chats.json", "memories.json", "shared_memory.json", "jobs.json",
 })
 EXCLUDED_REPOSITORY_PARTS = frozenset({
     ".git", ".venv", "__pycache__", "node_modules",

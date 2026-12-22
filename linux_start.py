@@ -14,10 +14,12 @@ from env_service import apply_environment, default_env_file, load_env_file
 apply_environment(load_env_file(default_env_file()))
 
 import app
+import shared_memory
 from user_memory import install, validate_memories
 
 
 MEMORY_FILE = app.CONFIG_FILE.with_name("memories.json")
+SHARED_MEMORY_FILE = app.CONFIG_FILE.with_name("shared_memory.json")
 
 
 def _memory_path():
@@ -35,6 +37,36 @@ def load_memories():
 
 def save_memories(memories):
     app.save_json_file(_memory_path(), validate_memories(memories))
+
+
+def _shared_memory_path():
+    return app.user_state.path("shared_memory.json", SHARED_MEMORY_FILE)
+
+
+def load_shared_memory():
+    try:
+        with _shared_memory_path().open("r", encoding="utf-8") as memory_file:
+            saved = json.load(memory_file)
+    except FileNotFoundError:
+        return []
+    except (OSError, ValueError) as error:
+        print(f"shared_memory.json non leggibile: {error}")
+        return []
+    return shared_memory.validate_records(saved)
+
+
+def save_shared_memory(records):
+    clean = shared_memory.validate_records(records)
+    memory_path = _shared_memory_path()
+    # Conserva l'ultima versione leggibile prima di sovrascrivere.
+    try:
+        if memory_path.exists():
+            backup = memory_path.with_name(memory_path.name + ".bak")
+            backup.write_bytes(memory_path.read_bytes())
+    except OSError as error:
+        print(f"Backup memoria non riuscito: {error}")
+    app.save_json_file(memory_path, clean)
+    return clean
 
 
 CHAT_FILE = app.CONFIG_FILE.with_name("chats.json")
@@ -216,6 +248,9 @@ def collect_chat_search_documents():
 
 app.search_extra_provider = collect_chat_search_documents
 install(app, app.AppHandler, load_memories, save_memories)
+shared_memory.install(
+    app, app.AppHandler, load_shared_memory, save_shared_memory
+)
 
 
 class LocalAppHandler(app.AppHandler):

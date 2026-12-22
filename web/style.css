@@ -1736,6 +1736,12 @@ a.message-attachment:hover { border-color: var(--text); }
 .chat-history-delete:hover { color: var(--text); background: var(--panel-hover); }
 .chat-history-empty { margin: 5px 8px; color: var(--muted); font-size: 10px; }
 
+.shared-memory-list { margin: 8px 0 14px; }
+.shared-memory-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; }
+.shared-memory-row span { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+.shared-memory-row small { color: var(--muted); font-size: 11px; }
+.shared-memory-row button { flex: none; min-height: 30px; padding: 0 9px; }
+.shared-memory-empty { color: var(--muted); font-size: 12px; }
 .user-memory-trigger { min-height: 38px; margin: 10px 0 3px; padding: 0 11px; color: var(--text); background: transparent; border: 1px solid var(--border); border-radius: 5px; text-align: left; font-size: 11px; cursor: pointer; }
 .user-memory-trigger:hover { background: var(--panel-hover); }
 .user-memory-overlay { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 18px; background: #000a; }
