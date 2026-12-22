@@ -41,14 +41,20 @@ def _build_chat_context(runtime, messages, active_config, mode):
         and not planner_requested
         and not app_code_request
     )
-    excluded_app_tools = (
-        runtime.PLANNER_TOPIC_TOOL_NAMES
-        if app_code_request or ambiguous_topic_request
-        else ()
-    )
+    if app_code_request or ambiguous_topic_request:
+        excluded_app_tools = set(runtime.PLANNER_TOPIC_TOOL_NAMES)
+    else:
+        excluded_app_tools = set()
     if isinstance(bot, dict):
         # Un bot risponde direttamente: le deleghe sono riservate alla chat.
-        excluded_app_tools = tuple(excluded_app_tools) + ("ask_bot",)
+        excluded_app_tools.add("ask_bot")
+    desktop_mode = active_config.get("desktop_mode", "on")
+    if desktop_mode not in {"off", "ask", "on"}:
+        desktop_mode = "on"
+    if desktop_mode == "off":
+        # Spento: lo strumento non viene nemmeno proposto al modello.
+        excluded_app_tools.add("desktop_control")
+    excluded_app_tools = frozenset(excluded_app_tools) if excluded_app_tools else ()
     plugin_catalog = runtime.load_claude_plugins(active_config.get("claude_plugins") or [])
     for warning in plugin_catalog.warnings:
         print(f"Plugin Claude Code: {warning}")
@@ -120,6 +126,76 @@ def _build_chat_context(runtime, messages, active_config, mode):
             "a change succeeded unless the tool result confirms it. API keys, "
             "Telegram bot tokens, and custom system instructions are not exposed. "
             "Data read from these sections is sent to the configured AI provider."
+        )
+        desktop_prompt = (
+            " You can act on the user's Windows desktop with desktop_control: the "
+            "server runs on the same PC the user is using. Use it whenever the "
+            "user asks you to open an app or website, type or write something, "
+            "press keys, click, or send a message. To send a WhatsApp message, "
+            "call desktop_control once with action=whatsapp_send, contact=<the "
+            "contact name as the user said it> and message=<the exact text the "
+            "user wants to send, with the user's own words, keeping slang, "
+            "English words, abbreviations and emojis as they are, without "
+            "translating, correcting or adding anything>. The user may use slang, "
+            "dialect, English words or abbreviations: understand them from the "
+            "context and keep them when they are part of a message. If the user "
+            "says it indirectly, still call whatsapp_send with contact=<the "
+            "person> and message=<only the text to send>. For «di' a Marco che "
+            "arrivo tardi», «avvisa Franz che non vengo», «rispondi a Mela che "
+            "va bene» write the user's words without «che»: «arrivo tardi», "
+            "«non vengo», «va bene». For «chiedi a Giulia se stasera è libera» "
+            "the message is the question to the contact in the second person, "
+            "with «?»: «Sei libera stasera?». Other questions: «chiedi a Franz "
+            "se ha visto la partita» → «Hai visto la partita?», «chiedi a Marco "
+            "come sta» → «Come stai?». For «di' a Marco di chiamarmi quando "
+            "arriva» the message is «Chiamami quando arrivi». The tool checks the search results and picks the contact "
+            "whose name is the closest match to contact, and returns that name "
+            "as contact: tell the user to whom the message was sent. Do not ask "
+            "for confirmation when the user already asked to send it. For other "
+            "apps use open_app, then wait, focus_window, "
+            "type_text (submit=true to press Enter) and press_key. Never claim "
+            "that an action worked unless the tool result has ok=true; if the "
+            "tool returns an error, tell the user what failed."
+        )
+        if desktop_mode == "off":
+            app_prompt += (
+                " Il controllo del desktop è spento: non puoi aprire app o siti, "
+                "scrivere testo, premere tasti, fare clic o inviare messaggi sul "
+                "desktop. Non chiamare desktop_control. Se l'utente chiede "
+                "un'azione sul desktop, rispondi con calma e solo con questa "
+                "frase: «Il controllo del desktop è spento. Puoi attivarlo dalle "
+                "impostazioni del dock.» Non dire di aver aperto app o eseguito "
+                "azioni sul desktop, nemmeno se in messaggi precedenti "
+                "risultava il contrario: ora il controllo è spento."
+            )
+        else:
+            app_prompt += desktop_prompt
+            if desktop_mode == "ask":
+                app_prompt += (
+                    " In questa modalità il consenso dell'utente viene chiesto "
+                    "automaticamente prima di ogni azione sul desktop e l'azione "
+                    "parte solo dopo un sì: chiama desktop_control quando serve, "
+                    "senza ripetere la domanda nel testo. Se il risultato dice "
+                    "che l'utente ha rifiutato o non ha dato il consenso, non "
+                    "riprovare e dillo con calma."
+                )
+        app_prompt += (
+            " You can read and change the user's personal memory (the facts in "
+            "NOKK → Profilo per NOKK) with manage_user_memory: list, add, replace "
+            "or remove. Use it when the user asks you to remember or forget "
+            "something, and to learn the user's lasting habits and preferences: "
+            "for example preferred contacts and apps, how the user likes messages "
+            "written, slang words they use, routines and favorite things. Save "
+            "short facts in the user's language (for example «Preferisce messaggi "
+            "brevi e informali», «La sera guarda anime con Vivaldi in fullscreen»), "
+            "never create duplicates and never replace an existing fact unless "
+            "the user explicitly asks or corrects it (for example «dimentica "
+            "che…» or «non è vero che…»). If the user corrects a habit with "
+            "«non è vero che…», remove or fix that fact. Never save passwords, "
+            "keys or sensitive data, one-off requests or guesses. Tell "
+            "the user briefly when you save a habit or preference. If the user "
+            "asks what you know about them or their habits, answer from the memory "
+            "and the observed usage habits."
         )
         app_prompt += (
             " When you use manage_planner_item, always write starts_at as "
@@ -225,9 +301,15 @@ def _build_chat_context(runtime, messages, active_config, mode):
     self_awareness = runtime.build_self_awareness_context(
         active_config, mode, mcp_tools, active_jobs,
     )
+    habits_context = (
+        runtime.build_habits_context()
+        if active_config.get("app_tools_enabled", True)
+        else ""
+    )
     system_prompt = "\n\n".join(
         part for part in (
-            system_prompt, runtime.build_current_datetime_context(), self_awareness,
+            system_prompt, runtime.build_current_datetime_context(),
+            self_awareness, habits_context,
         ) if part
     )
     return {
@@ -253,6 +335,19 @@ def run_chat_job(runtime, job_id, messages, active_config, mode=None):
             ),
         )
         return
+    if (
+        active_config.get("model") == runtime.hardware.LIGHT_MODEL
+        and active_config.get("provider") == "custom"
+        and runtime.local_ollama_base_url(active_config.get("base_url"))
+        and not active_config.get("reasoning_effort")
+    ):
+        # Il modello leggero ragiona di nascosto per migliaia di token: senza
+        # questo la risposta breve diventerebbe lentissima anche in GPU.
+        active_config = dict(active_config)
+        active_config["reasoning_effort"] = "none"
+    desktop_mode = active_config.get("desktop_mode", "on")
+    if desktop_mode not in {"off", "ask", "on"}:
+        desktop_mode = "on"
     tool_events = []
     _context = _build_chat_context(runtime, messages, active_config, mode)
     user_text = _context["user_text"]
@@ -280,6 +375,7 @@ def run_chat_job(runtime, job_id, messages, active_config, mode=None):
     try:
         round_index = 0
         merge_system_prompt = False
+        empty_replies = 0
         tool_round_limit = (
             runtime.MAX_CODE_TOOL_ROUNDS if app_code_request else runtime.MAX_TOOL_ROUNDS
         )
@@ -299,7 +395,9 @@ def run_chat_job(runtime, job_id, messages, active_config, mode=None):
                 stream=bool(active_config.get("stream")),
                 extra_tools=mcp_tools,
                 exclude_tools=excluded_app_tools,
+                reasoning_effort=active_config.get("reasoning_effort"),
             )
+            runtime.note_local_model_used(active_config)
             try:
                 response = runtime._open_provider_response(request, job_id)
                 if response is None:
@@ -345,6 +443,19 @@ def run_chat_job(runtime, job_id, messages, active_config, mode=None):
                 if switch_to_fallback():
                     continue
                 raise
+            except ValueError as error:
+                # Risposta tagliata a metà o argomenti non validi (capita con i
+                # modelli locali quando lo spazio di risposta finisce): si
+                # riprova la stessa richiesta.
+                if empty_replies + 1 >= runtime.PROVIDER_RETRY_ATTEMPTS:
+                    raise
+                empty_replies += 1
+                if not runtime._wait_for_provider_retry(
+                    job_id, empty_replies,
+                    f"Risposta del provider non valida: {error}",
+                ):
+                    return
+                continue
             usage_data = assistant_message.pop("_usage", None)
             if not usage_data:
                 usage_data = runtime.estimate_token_usage(
@@ -356,7 +467,18 @@ def run_chat_job(runtime, job_id, messages, active_config, mode=None):
             if not tool_calls:
                 reply = assistant_message["content"]
                 if not isinstance(reply, str) or not reply.strip():
-                    raise ValueError("Il provider ha restituito una risposta vuota.")
+                    # Modello locale senza spazio per rispondere: si riprova.
+                    if empty_replies + 1 >= runtime.PROVIDER_RETRY_ATTEMPTS:
+                        raise ValueError(
+                            "Il provider ha restituito una risposta vuota."
+                        )
+                    empty_replies += 1
+                    if not runtime._wait_for_provider_retry(
+                        job_id, empty_replies,
+                        "Il provider ha restituito una risposta vuota.",
+                    ):
+                        return
+                    continue
                 runtime._finish_job(
                     job_id,
                     "complete",
@@ -449,6 +571,72 @@ def run_chat_job(runtime, job_id, messages, active_config, mode=None):
                     )
                     tool_event = {
                         "tool": call["name"],
+                        "command": command,
+                        "exit_code": tool_result["exit_code"],
+                        "output": tool_result["output"],
+                        "executed": tool_result["executed"],
+                        "automatic": False,
+                    }
+                    tool_content = tool_result["output"]
+                elif (
+                    call["name"] == "desktop_control"
+                    and active_config.get("app_tools_enabled", True)
+                ):
+                    if desktop_mode == "off":
+                        # Anche se il modello lo chiama lo stesso: niente azioni.
+                        tool_result = {
+                            "exit_code": 126,
+                            "output": json.dumps({
+                                "ok": False,
+                                "error": (
+                                    "Il controllo del desktop è spento: "
+                                    "nessuna azione eseguita."
+                                ),
+                            }, ensure_ascii=False),
+                            "executed": False,
+                        }
+                    else:
+                        consent = None
+                        if desktop_mode == "ask":
+                            consent = runtime._wait_for_desktop_approval(
+                                job_id, arguments
+                            )
+                        if consent is not None and not consent.get("approved"):
+                            tool_result = {
+                                "exit_code": 125,
+                                "output": json.dumps({
+                                    "ok": False,
+                                    "error": consent.get(
+                                        "message",
+                                        "Azione sul desktop non eseguita.",
+                                    ),
+                                }, ensure_ascii=False),
+                                "executed": False,
+                            }
+                        else:
+                            try:
+                                app_result = runtime.execute_app_tool(
+                                    "desktop_control", arguments, user_text,
+                                )
+                                tool_result = {
+                                    "exit_code": 0,
+                                    "output": json.dumps(
+                                        app_result, ensure_ascii=False,
+                                    ),
+                                    "executed": True,
+                                }
+                            except (OSError, ValueError, RuntimeError) as error:
+                                tool_result = {
+                                    "exit_code": 1,
+                                    "output": str(error),
+                                    "executed": False,
+                                }
+                    command = (
+                        f'desktop_control('
+                        f'{json.dumps(arguments, ensure_ascii=False)})'
+                    )
+                    tool_event = {
+                        "tool": "desktop_control",
                         "command": command,
                         "exit_code": tool_result["exit_code"],
                         "output": tool_result["output"],

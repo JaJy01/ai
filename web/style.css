@@ -622,6 +622,15 @@ body { background: var(--page); }
 .voice-settings .toggle-label { display: flex; align-items: flex-start; gap: 9px; margin: 13px 0 0 !important; cursor: pointer; }
 .voice-settings .toggle-label input { width: 16px !important; min-height: 16px !important; margin: 1px 0 0; accent-color: #2867e8; }
 .voice-privacy { margin-top: 11px; color: #626b73; }
+.model-in-use { margin: 6px 0 0; color: #262b30; font-size: 12px; font-weight: 600; }
+.model-settings > label { display: block; margin-top: 11px !important; }
+.model-settings select { width: 100%; min-height: 38px !important; }
+.model-feedback-error { color: #b42318; font-weight: 600; }
+.model-feedback-ok { color: #1b7f4b; font-weight: 600; }
+.welcome-model-tip { margin: 10px 0 0; color: #626b73; font-size: 11px; line-height: 1.5; text-align: center; }
+:root[data-theme="dark"] .model-in-use { color: #d5e6e6; }
+:root[data-theme="dark"] .welcome-model-tip { color: #85a0a7; }
+:root[data-theme="dark"] .model-feedback-ok { color: #7fce9f; }
 .voice-button:focus-visible, .speak-message:focus-visible { outline: 2px solid #2867e8; outline-offset: 2px; }
 
 @media (max-width: 680px) {

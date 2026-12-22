@@ -157,6 +157,7 @@
           <div class="welcome-mark" aria-hidden="true"><span>N</span><i></i></div>
           <h2>Nuova conversazione</h2>
           <p class="welcome-copy">Scrivi sotto, oppure parti da un comando.</p>
+          <p class="welcome-model-tip" id="welcome-model-tip" role="status" hidden></p>
           <div class="welcome-suggestions" aria-label="Comandi rapidi">
             <button type="button" data-prompt="/codice ">Codice</button>
             <button type="button" data-prompt="/studio ">Studio</button>
@@ -282,62 +283,65 @@
                 <button class="settings-tab" id="settings-tab-connection" type="button" role="tab" aria-selected="true" aria-controls="settings-panel-connection" data-settings-tab="connection" tabindex="0">
                   <span class="section-index">01</span><span>Connessione AI<small>Provider, modello e chiave</small></span>
                 </button>
+                <button class="settings-tab" id="settings-tab-model" type="button" role="tab" aria-selected="false" aria-controls="settings-panel-model" data-settings-tab="model" tabindex="-1">
+                  <span class="section-index">02</span><span>Modello AI<small>Modello in uso e modelli disponibili</small></span>
+                </button>
                 <button class="settings-tab" id="settings-tab-images" type="button" role="tab" aria-selected="false" aria-controls="settings-panel-images" data-settings-tab="images" tabindex="-1">
-                  <span class="section-index">02</span><span>Immagini<small>Modello OpenAI-compatible</small></span>
+                  <span class="section-index">03</span><span>Immagini<small>Modello OpenAI-compatible</small></span>
                 </button>
                 <p class="settings-group" role="presentation">Personale</p>
                 <button class="settings-tab" id="settings-tab-personality" type="button" role="tab" aria-selected="false" aria-controls="settings-panel-personality" data-settings-tab="personality" tabindex="-1">
-                  <span class="section-index">03</span><span>Personalità<small>Istruzioni permanenti</small></span>
+                  <span class="section-index">04</span><span>Personalità<small>Istruzioni permanenti</small></span>
                 </button>
                 <button class="settings-tab" id="settings-tab-voice" type="button" role="tab" aria-selected="false" aria-controls="settings-panel-voice" data-settings-tab="voice" tabindex="-1">
-                  <span class="section-index">04</span><span>Voce<small>Wake word e sintesi vocale</small></span>
+                  <span class="section-index">05</span><span>Voce<small>Wake word e sintesi vocale</small></span>
                 </button>
                 <p class="settings-group" role="presentation">Strumenti</p>
                 <button class="settings-tab" id="settings-tab-tools" type="button" role="tab" aria-selected="false" aria-controls="settings-panel-tools" data-settings-tab="tools" tabindex="-1">
-                  <span class="section-index">05</span><span>Strumenti<small>Accesso locale al terminale</small></span>
+                  <span class="section-index">06</span><span>Strumenti<small>Accesso locale al terminale</small></span>
                 </button>
                 <button class="settings-tab" id="settings-tab-plugins" type="button" role="tab" aria-selected="false" aria-controls="settings-panel-plugins" data-settings-tab="plugins" tabindex="-1">
-                  <span class="section-index">06</span><span>Plugin<small>Store per Claude Code</small></span>
+                  <span class="section-index">07</span><span>Plugin<small>Store per Claude Code</small></span>
                 </button>
                 <button class="settings-tab" id="settings-tab-services" type="button" role="tab" aria-selected="false" aria-controls="settings-panel-services" data-settings-tab="services" tabindex="-1">
-                  <span class="section-index">07</span><span>Servizi<small>App locali e avvio automatico</small></span>
+                  <span class="section-index">08</span><span>Servizi<small>App locali e avvio automatico</small></span>
                 </button>
                 <p class="settings-group" role="presentation">Integrazioni</p>
                 <button class="settings-tab" id="settings-tab-telegram" type="button" role="tab" aria-selected="false" aria-controls="settings-panel-telegram" data-settings-tab="telegram" tabindex="-1">
-                  <span class="section-index">08</span><span>Telegram<small>Chat privata con NOKK</small></span>
+                  <span class="section-index">09</span><span>Telegram<small>Chat privata con NOKK</small></span>
                 </button>
                 <p class="settings-group" role="presentation">Dati</p>
                 <button class="settings-tab" id="settings-tab-data" type="button" role="tab" aria-selected="false" aria-controls="settings-panel-data" data-settings-tab="data" tabindex="-1">
-                  <span class="section-index">09</span><span>Dati e notifiche<small>Backup, calendario e avvisi</small></span>
+                  <span class="section-index">10</span><span>Dati e notifiche<small>Backup, calendario e avvisi</small></span>
                 </button>
                 <button class="settings-tab" id="settings-tab-google-calendar" type="button" role="tab" aria-selected="false" aria-controls="settings-panel-google-calendar" data-settings-tab="google-calendar" tabindex="-1">
-                  <span class="section-index">10</span><span>Google Calendar<small>Agenda collegata</small></span>
+                  <span class="section-index">11</span><span>Google Calendar<small>Agenda collegata</small></span>
                 </button>
                 <button class="settings-tab" id="settings-tab-api" type="button" role="tab" aria-selected="false" aria-controls="settings-panel-api" data-settings-tab="api" tabindex="-1">
-                  <span class="section-index">11</span><span>API<small>Chiavi per script ed estensione</small></span>
+                  <span class="section-index">12</span><span>API<small>Chiavi per script ed estensione</small></span>
                 </button>
                 <button class="settings-tab" id="settings-tab-usage" type="button" role="tab" aria-selected="false" aria-controls="settings-panel-usage" data-settings-tab="usage" tabindex="-1">
-                  <span class="section-index">12</span><span>Consumi<small>Token e costo stimati</small></span>
+                  <span class="section-index">13</span><span>Consumi<small>Token e costo stimati</small></span>
                 </button>
                 <button class="settings-tab" id="settings-tab-appearance" type="button" role="tab" aria-selected="false" aria-controls="settings-panel-appearance" data-settings-tab="appearance" tabindex="-1">
-                  <span class="section-index">13</span><span>Aspetto<small>Temi di chat, hub e globo</small></span>
+                  <span class="section-index">14</span><span>Aspetto<small>Temi di chat, hub e globo</small></span>
                 </button>
                 <p class="settings-group" role="presentation">Sistema</p>
                 <button class="settings-tab" id="settings-tab-updates" type="button" role="tab" aria-selected="false" aria-controls="settings-panel-updates" data-settings-tab="updates" tabindex="-1">
-                  <span class="section-index">14</span><span>Aggiornamenti<small>Riavvia e aggiorna NOKK</small></span>
+                  <span class="section-index">15</span><span>Aggiornamenti<small>Riavvia e aggiorna NOKK</small></span>
                 </button>
                 <button class="settings-tab" id="settings-tab-environment" type="button" role="tab" aria-selected="false" aria-controls="settings-panel-environment" data-settings-tab="environment" tabindex="-1">
-                  <span class="section-index">15</span><span>Ambiente<small>Variabili di processo</small></span>
+                  <span class="section-index">16</span><span>Ambiente<small>Variabili di processo</small></span>
                 </button>
                 <button class="settings-tab" id="settings-tab-activity" type="button" role="tab" aria-selected="false" aria-controls="settings-panel-activity" data-settings-tab="activity" tabindex="-1">
-                  <span class="section-index">16</span><span>Attività<small>Job e procedure in background</small></span>
+                  <span class="section-index">17</span><span>Attività<small>Job e procedure in background</small></span>
                 </button>
                 <p class="settings-group" role="presentation">Accesso</p>
                 <button class="settings-tab" id="settings-tab-security" type="button" role="tab" aria-selected="false" aria-controls="settings-panel-security" data-settings-tab="security" tabindex="-1">
-                  <span class="section-index">17</span><span>Sicurezza<small>Password e accessi</small></span>
+                  <span class="section-index">18</span><span>Sicurezza<small>Password e accessi</small></span>
                 </button>
                 <button class="settings-tab" id="settings-tab-users" type="button" role="tab" aria-selected="false" aria-controls="settings-panel-users" data-settings-tab="users" tabindex="-1">
-                  <span class="section-index">18</span><span>Utenti<small>Ruoli e permessi</small></span>
+                  <span class="section-index">19</span><span>Utenti<small>Ruoli e permessi</small></span>
                 </button>
               </div>
               <div class="settings-panels">
@@ -404,6 +408,21 @@
                   <label for="fallback-model">Modello di riserva</label>
                   <input id="fallback-model" name="fallback_model" maxlength="120" placeholder="Usato se il provider principale non risponde">
                   <p class="field-help">Il fallback usa la chiave già salvata per quel provider. Lascia vuoto per disattivarlo.</p>
+                </section>
+                <section class="settings-panel" id="settings-panel-model" role="tabpanel" aria-labelledby="settings-tab-model" data-settings-panel="model" hidden>
+                  <div class="voice-settings model-settings">
+                    <p class="voice-settings-title">Modello AI di NOKK</p>
+                    <p class="model-in-use" id="model-in-use" role="status">Modello in uso: —</p>
+                    <p class="field-help" id="model-tip">NOKK ha scelto un modello adatto a questo PC. Puoi cambiarlo quando vuoi da qui: la scelta vale subito per NOKK e per questa pagina.</p>
+                    <label for="nokk-model-select">Modelli disponibili sul server NOKK</label>
+                    <select id="nokk-model-select" name="nokk_model"></select>
+                    <p class="field-help" id="model-source" role="status">Lettura dell'elenco dei modelli…</p>
+                    <div class="telegram-actions">
+                      <button class="telegram-action" id="model-refresh" type="button">Aggiorna elenco</button>
+                      <button class="telegram-action" id="model-save" type="button">Salva modello</button>
+                    </div>
+                    <p class="field-help model-feedback" id="model-feedback" role="alert" hidden></p>
+                  </div>
                 </section>
                 <section class="settings-panel" id="settings-panel-images" role="tabpanel" aria-labelledby="settings-tab-images" data-settings-panel="images" hidden>
                   <label for="image-provider">Provider immagini</label>

@@ -745,6 +745,41 @@ APP_TOOLS = [
             "additionalProperties": False,
         },
     },
+    {
+        "name": "manage_user_memory",
+        "description": (
+            "Legge, salva, aggiorna o elimina informazioni nella memoria "
+            "personale dell'utente (le stesse visibili in «Profilo per NOKK»): "
+            "abitudini, preferenze, routine, persone e app usate spesso. Usalo "
+            "quando l'utente chiede di ricordare o dimenticare qualcosa, quando "
+            "ti dice un'abitudine o preferenza stabile, o quando vuoi controllare "
+            "cosa ricordi già. Salva fatti brevi e utili, senza dati sensibili; "
+            "non creare doppioni e aggiorna un fatto esistente solo quando "
+            "l'utente lo chiede o lo corregge esplicitamente."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "description": "list, add, replace o remove.",
+                },
+                "fact": {
+                    "type": "string",
+                    "description": (
+                        "Per add: il fatto da salvare. Per replace: il fatto "
+                        "nuovo. Per remove: il testo del fatto da eliminare."
+                    ),
+                },
+                "old_fact": {
+                    "type": "string",
+                    "description": "Solo per replace: il fatto esistente da sostituire.",
+                },
+            },
+            "required": ["action"],
+            "additionalProperties": False,
+        },
+    },
 ]
 SELF_UPDATE_TOOLS = [
     {
@@ -830,4 +865,46 @@ SELF_UPDATE_TOOLS = [
         },
     },
 ]
-ALL_APP_TOOLS = APP_TOOLS + SELF_UPDATE_TOOLS
+DESKTOP_TOOL = {
+    "name": "desktop_control",
+    "description": (
+        "Controlla il desktop Windows dell'utente, che è lo stesso computer del "
+        "server NOKK. Azioni: open_app (apre un'app: whatsapp, telegram, chrome, "
+        "edge, spotify, discord, blocco note, calcolatrice, esplora file...), "
+        "open_url, focus_window, list_windows, type_text (scrive nella finestra "
+        "attiva; submit=true preme anche Invio), press_key (es. enter, tab, esc, "
+        "ctrl+alt+n, alt+k), click (x, y), wait (secondi), whatsapp_send "
+        "(contact, message: apre WhatsApp Desktop, cerca il contatto, legge i "
+        "risultati e apre quello col nome più compatibile con contact, poi "
+        "scrive il messaggio e lo invia; se nessun nome è abbastanza simile si "
+        "ferma senza inviare). Usalo quando l'utente chiede di fare qualcosa "
+        "sul computer, per esempio «apri WhatsApp e scrivi a Marco che arrivo "
+        "tardi»."
+    ),
+    "parameters": {
+        "type": "object",
+        "properties": {
+            "action": {
+                "type": "string",
+                "description": (
+                    "open_app, open_url, focus_window, list_windows, "
+                    "type_text, press_key, click, wait o whatsapp_send."
+                ),
+            },
+            "app": {"type": "string"},
+            "url": {"type": "string"},
+            "title": {"type": "string"},
+            "text": {"type": "string"},
+            "submit": {"type": "boolean"},
+            "key": {"type": "string"},
+            "x": {"type": "integer"},
+            "y": {"type": "integer"},
+            "seconds": {"type": "number"},
+            "contact": {"type": "string"},
+            "message": {"type": "string"},
+        },
+        "required": ["action"],
+        "additionalProperties": False,
+    },
+}
+ALL_APP_TOOLS = APP_TOOLS + [DESKTOP_TOOL] + SELF_UPDATE_TOOLS

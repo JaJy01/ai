@@ -27,6 +27,9 @@ def run_scheduled_pass():
 
 def scheduler_loop(stop_event):
     while not stop_event.is_set():
+        runtime._wait_while_paused(stop_event)
+        if stop_event.is_set():
+            return
         for username in personal_data.background_users():
             if stop_event.is_set():
                 break

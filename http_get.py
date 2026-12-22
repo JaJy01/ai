@@ -25,6 +25,12 @@ def dispatch_get(self, runtime):
     if self.path.split("?", 1)[0] == "/api/session":
         self._handle_session()
         return
+    if self.path.split("?", 1)[0] == "/api/power":
+        self._send_json(200, runtime.power.status())
+        return
+    if self.path.split("?", 1)[0] == "/api/models":
+        self._send_json(200, runtime.model_catalog_payload())
+        return
     if not self._enforce_path_permission(
         runtime.GET_PATH_PERMISSIONS, self.path.split("?", 1)[0]
     ):
@@ -175,6 +181,9 @@ def dispatch_get(self, runtime):
                 "image_model": runtime.config.get("image_model", ""),
                 "image_configured": bool(runtime.config.get("image_model")),
                 "workflows": list(runtime.workflows),
+                "suggested_model": runtime.hardware.suggested_model(),
+                "model_tip": runtime.MODEL_TIP,
+                "first_start": not runtime.CONFIG_FILE.exists(),
             }
         public_config.update(
             {

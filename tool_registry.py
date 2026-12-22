@@ -50,6 +50,13 @@ CHOICES = {
     "generate_image": {
         "size": ("1024x1024", "1024x1536", "1536x1024", "auto"),
     },
+    "manage_user_memory": {"action": ("list", "add", "replace", "remove")},
+    "desktop_control": {
+        "action": (
+            "open_app", "open_url", "focus_window", "list_windows",
+            "type_text", "press_key", "click", "wait", "whatsapp_send",
+        ),
+    },
 }
 
 
@@ -398,6 +405,23 @@ def _tool_ask_bot(runtime, arguments, user_text):
 @_tool("local_apps")
 def _tool_local_apps(runtime, arguments, user_text):
     return local_apps_service.run_action(runtime, arguments, user_text)
+
+
+@_tool("manage_user_memory")
+def _tool_manage_user_memory(runtime, arguments, user_text):
+    return runtime.manage_user_memory(arguments)
+
+
+@_tool("desktop_control")
+def _tool_desktop_control(runtime, arguments, user_text):
+    from desktop_control import run_desktop_action
+
+    result = run_desktop_action(arguments)
+    try:
+        runtime.record_habit(arguments, result)
+    except Exception as error:  # noqa: BLE001 - i conteggi non bloccano l'azione
+        print(f"Abitudini non salvate: {error}")
+    return result
 
 
 def execute_app_tool(runtime, name, arguments, user_text=None):

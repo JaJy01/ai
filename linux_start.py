@@ -353,6 +353,8 @@ class LocalAppHandler(app.AppHandler):
 
 
 if __name__ == "__main__":
+    app.prepare_local_model()
+    app.start_power_manager()
     app.start_telegram_polling()
     app.start_workflow_scheduler()
     print(f"Apri http://{app.HOST}:{app.PORT} nel browser.")

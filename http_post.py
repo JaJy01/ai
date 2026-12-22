@@ -40,6 +40,7 @@ def dispatch_post(self, runtime):
         "/api/reminders", "/api/telegram",
         "/api/google-calendar", "/api/api-keys", "/api/transcribe",
         "/api/world", "/api/godseye", "/api/hub", "/api/maintenance",
+        "/api/power", "/api/models",
         "/api/provider-test", "/api/image-provider-test", "/api/env",
         "/api/machine", "/api/login",
         "/api/password", "/api/setup", "/api/plugins", "/api/mcp",
@@ -80,6 +81,10 @@ def dispatch_post(self, runtime):
             self._mcp_action(data)
         elif self.path == "/api/env":
             self._send_json(200, runtime.save_environment(data))
+        elif self.path == "/api/power":
+            self._send_json(200, runtime.apply_power_update(data))
+        elif self.path == "/api/models":
+            self._send_json(200, runtime.apply_model_choice(data))
         elif self.path == "/api/config":
             self._save_config(data)
         elif self.path == "/api/users":

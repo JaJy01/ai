@@ -67,6 +67,14 @@ const apiKeyList = document.querySelector("#api-key-list");
 const providerSelect = document.querySelector("#provider");
 const modelInput = document.querySelector("#model");
 const modelHelp = document.querySelector("#model-help");
+const modelInUse = document.querySelector("#model-in-use");
+const nokkModelSelect = document.querySelector("#nokk-model-select");
+const modelTip = document.querySelector("#model-tip");
+const modelSource = document.querySelector("#model-source");
+const modelSaveButton = document.querySelector("#model-save");
+const modelRefreshButton = document.querySelector("#model-refresh");
+const modelFeedback = document.querySelector("#model-feedback");
+const welcomeModelTip = document.querySelector("#welcome-model-tip");
 const systemPromptInput = document.querySelector("#system-prompt");
 const apiKeyHelp = document.querySelector("#api-key-help");
 const apiKeyInput = document.querySelector("#api-key");
@@ -753,6 +761,7 @@ async function loadOllamaModels() {
 
 const SETTINGS_TAB_PERMISSION = {
   connection: "connection",
+  model: "connection",
   images: "settings",
   environment: "settings",
   personality: "settings",
@@ -898,6 +907,9 @@ function openSettings(sectionName = "") {
   settingsOverlay.hidden = false;
   activateSettingsTab(sectionName, { focus: true });
   renderUsage();
+  loadModels().catch((error) => {
+    setModelFeedback(error.message, true);
+  });
   void refreshServerUsage();
   if (sectionName === "activity") void loadActivity();
   if (sectionName === "services") void loadServices();
@@ -908,6 +920,39 @@ function openSettings(sectionName = "") {
 function closeSettings() {
   settingsOverlay.hidden = true;
 }
+
+// Risparmio: la pagina di NOKK tiene caricati i modelli solo mentre è in primo
+// piano (conversazione o impostazioni aperte). Quando si passa ad altro li
+// libera; se il server non risponde la pagina funziona come prima.
+let powerLeaseActive = false;
+function sendPowerLease(active) {
+  fetch("/api/power", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ source: "web", warm: active, seconds: 45 }),
+    keepalive: !active,
+  }).catch(() => {});
+}
+function updatePowerLease() {
+  const active = document.hasFocus() && !document.hidden;
+  if (active === powerLeaseActive) return;
+  powerLeaseActive = active;
+  sendPowerLease(active);
+}
+setInterval(() => {
+  if (powerLeaseActive && document.hasFocus() && !document.hidden) {
+    sendPowerLease(true);
+  }
+}, 10000);
+window.addEventListener("focus", updatePowerLease);
+window.addEventListener("blur", updatePowerLease);
+document.addEventListener("visibilitychange", updatePowerLease);
+window.addEventListener("pagehide", () => {
+  if (!powerLeaseActive) return;
+  powerLeaseActive = false;
+  sendPowerLease(false);
+});
+setTimeout(updatePowerLease, 400);
 
 function openWorkflowEditor(workflow = null) {
   editingWorkflowId = workflow?.id || null;
@@ -1319,6 +1364,7 @@ function launcherCatalog() {
     { title: "Stato della macchina", hint: "Memoria, spazio disco e sistema", keywords: "computer sistema risorse cpu ram disco hardware", app: "machine" },
     { title: "Impostazioni", hint: "Configura NOKK", keywords: "preferenze configurazione settings settaggi", app: "settings" },
     { title: "Connessione AI", hint: "Provider, modello e chiave", keywords: "impostazioni api provider modello", app: "settings", section: "Connessione AI" },
+    { title: "Modello AI", hint: "Modello in uso e modelli disponibili", keywords: "impostazioni modello ollama nokk", app: "settings", section: "Modello AI" },
     { title: "Personalità", hint: "Istruzioni permanenti", keywords: "impostazioni prompt personalità", app: "settings", section: "Personalità" },
     { title: "Voce", hint: "Wake word e sintesi vocale", keywords: "impostazioni microfono wake word voce", app: "settings", section: "Voce" },
     { title: "Strumenti", hint: "Terminale e cartella di lavoro", keywords: "impostazioni terminale workspace", app: "settings", section: "Strumenti" },
@@ -3011,6 +3057,128 @@ async function deleteWorkflow(workflow) {
   }
 }
 
+let modelCatalog = null;
+let modelSaving = false;
+
+const modelSourceLabels = {
+  nokk: "Elenco letto dal server NOKK (nokk.dpdns.org).",
+  ollama: "Sito NOKK non raggiungibile: elenco letto dai modelli di Ollama locale.",
+  none: "Nessun modello trovato: il sito NOKK e Ollama locale non rispondono.",
+};
+
+function setModelFeedback(message, isError = false) {
+  modelFeedback.hidden = !message;
+  modelFeedback.textContent = message || "";
+  modelFeedback.classList.toggle("model-feedback-error", Boolean(message && isError));
+  modelFeedback.classList.toggle("model-feedback-ok", Boolean(message && !isError));
+}
+
+function showWelcomeModelTip(suggested, firstStart) {
+  if (firstStart && suggested) {
+    welcomeModelTip.hidden = false;
+    welcomeModelTip.textContent = `Modello suggerito per questo PC: ${suggested}. Puoi cambiarlo quando vuoi in Impostazioni → Modello AI.`;
+  } else {
+    welcomeModelTip.hidden = true;
+    welcomeModelTip.textContent = "";
+  }
+}
+
+function renderModelCatalog(catalog) {
+  if (!catalog) return;
+  modelCatalog = catalog;
+  modelInUse.textContent = `Modello in uso: ${catalog.current || "—"}`;
+  if (catalog.forced && catalog.forced_model) {
+    modelTip.textContent = `NOKK_LIGHT_MODE è attivo: il modello è forzato a ${catalog.forced_model}. Togli la variabile d'ambiente per scegliere liberamente.`;
+  } else if (catalog.tip) {
+    modelTip.textContent = `${catalog.tip} La scelta vale subito per NOKK e per questa pagina.`;
+  }
+  const models = Array.isArray(catalog.models) ? catalog.models : [];
+  nokkModelSelect.replaceChildren();
+  if (!models.length) {
+    const option = document.createElement("option");
+    option.value = "";
+    option.textContent = "Nessun modello disponibile";
+    nokkModelSelect.append(option);
+    nokkModelSelect.disabled = true;
+  } else {
+    nokkModelSelect.disabled = false;
+    if (catalog.current && !models.includes(catalog.current)) {
+      const placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = "Scegli un modello…";
+      nokkModelSelect.append(placeholder);
+    }
+    models.forEach((name) => {
+      const option = document.createElement("option");
+      option.value = name;
+      option.textContent = name;
+      nokkModelSelect.append(option);
+    });
+    nokkModelSelect.value = models.includes(catalog.current) ? catalog.current : "";
+  }
+  modelSource.textContent = modelSourceLabels[catalog.source] || modelSourceLabels.none;
+  modelSaveButton.disabled = !models.length;
+  showWelcomeModelTip(catalog.suggested, catalog.first_start);
+}
+
+async function loadModels() {
+  const response = await fetch("/api/models");
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(result.error || "Non riesco a leggere l'elenco dei modelli.");
+  }
+  renderModelCatalog(result);
+  return result;
+}
+
+async function saveModelChoice() {
+  if (modelSaving) return;
+  const chosen = nokkModelSelect.value;
+  setModelFeedback("");
+  if (!chosen) {
+    setModelFeedback("Scegli un modello dall'elenco.", true);
+    return;
+  }
+  modelSaving = true;
+  modelSaveButton.disabled = true;
+  modelSaveButton.textContent = "Salvataggio...";
+  try {
+    const response = await fetch("/api/models", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ model: chosen }),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(result.error || "Salvataggio del modello non riuscito.");
+    }
+    await loadConfig();
+    renderModelCatalog(result);
+    setModelFeedback(`Modello aggiornato: ${result.model || chosen}.`, false);
+  } catch (error) {
+    setModelFeedback(error.message, true);
+  } finally {
+    modelSaving = false;
+    modelSaveButton.disabled = !(modelCatalog && modelCatalog.models && modelCatalog.models.length);
+    modelSaveButton.textContent = "Salva modello";
+  }
+}
+
+modelSaveButton.addEventListener("click", () => {
+  void saveModelChoice();
+});
+modelRefreshButton.addEventListener("click", async () => {
+  modelRefreshButton.disabled = true;
+  setModelFeedback("");
+  try {
+    await loadModels();
+  } catch (error) {
+    setModelFeedback(error.message, true);
+  } finally {
+    modelRefreshButton.disabled = false;
+  }
+});
+
 function setConfigured(isConfigured, provider, model) {
   configured = isConfigured;
   input.disabled = !configured;
@@ -4270,6 +4438,7 @@ async function loadConfig() {
   approvalModeSelect.value = saved.approval_mode || "manual";
   apiKeyInput.placeholder = apiKeyPlaceholder(providerSelect.value);
   setConfigured(saved.configured, saved.provider, saved.model);
+  showWelcomeModelTip(saved.suggested_model, saved.first_start);
   renderWorkflows();
   updateVoiceButtons();
 }
@@ -6031,7 +6200,11 @@ document.querySelector("#usage-reset")?.addEventListener("click", () => {
 
 initVoiceSettings();
 
-loadConfig().catch((error) => {
+loadConfig().then(() => {
+  loadModels().catch((error) => {
+    modelSource.textContent = error.message;
+  });
+}).catch((error) => {
   connectionLabel.textContent = error.message;
 });
 refreshUpdateButton();

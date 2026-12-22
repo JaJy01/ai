@@ -541,7 +541,7 @@ def load_config_file():
         with runtime.CONFIG_FILE.open("r", encoding="utf-8") as config_file:
             saved = json.load(config_file)
     except FileNotFoundError:
-        return runtime.default_config()
+        return runtime.first_start_config()
     except (OSError, json.JSONDecodeError) as error:
         raise RuntimeError(
             f"Impossibile leggere il file di configurazione {runtime.CONFIG_FILE}: {error}"
@@ -549,7 +549,7 @@ def load_config_file():
     if not isinstance(saved, dict):
         raise RuntimeError(f"File di configurazione non valido: {runtime.CONFIG_FILE}")
     try:
-        return runtime.validate_config(
+        return runtime.apply_hardware_model_policy(runtime.validate_config(
             saved.get("provider"),
             saved.get("model"),
             saved.get("api_key"),
@@ -605,7 +605,7 @@ def load_config_file():
             image_base_url=saved.get("image_base_url", ""),
             image_model=saved.get("image_model", ""),
             image_api_key=saved.get("image_api_key", ""),
-        )
+        ))
     except ValueError as error:
         raise RuntimeError(f"File di configurazione non valido: {error}") from error
 

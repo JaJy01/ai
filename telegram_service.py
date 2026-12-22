@@ -97,6 +97,9 @@ def _telegram_memory_facts():
 
 def _telegram_reminder_loop(stop_event):
     while not stop_event.is_set():
+        runtime._wait_while_paused(stop_event)
+        if stop_event.is_set():
+            return
         for username in personal_data.background_users():
             if stop_event.is_set():
                 break
@@ -118,6 +121,9 @@ def _telegram_reminder_loop(stop_event):
 def _telegram_poll_loop(stop_event):
     published = {}
     while not stop_event.is_set():
+        runtime._wait_while_paused(stop_event)
+        if stop_event.is_set():
+            return
         for username in personal_data.background_users():
             if stop_event.is_set():
                 return

@@ -17,7 +17,7 @@
         <div><p class="eyebrow">MEMORIA PERSONALE</p><h2 id="user-memory-title">Informazioni su di te</h2></div>
         <button class="user-memory-close" type="button" aria-label="Chiudi">×</button>
       </div>
-      <p class="user-memory-description">Aggiungi un’informazione per riga, ad esempio preferenze o obiettivi. Puoi anche caricare un file di testo o un PDF, come l’orario scolastico: le sue righe vengono aggiunte alla memoria. NOKK userà tutto come contesto aggiuntivo nelle chat. Non inserire password, chiavi o dati molto sensibili. Queste informazioni vengono inviate al provider AI configurato quando chatti.</p>
+      <p class="user-memory-description">Aggiungi un’informazione per riga, ad esempio preferenze o obiettivi. NOKK può aggiungere qui da solo le abitudini e preferenze che impara parlando con te: puoi modificarle o eliminarle quando vuoi. Puoi anche caricare un file di testo o un PDF, come l’orario scolastico: le sue righe vengono aggiunte alla memoria. NOKK userà tutto come contesto aggiuntivo nelle chat. Non inserire password, chiavi o dati molto sensibili. Queste informazioni vengono inviate al provider AI configurato quando chatti.</p>
       <div class="user-memory-facts">
         <p class="user-memory-facts-title">Informazioni ricordate</p>
         <ul class="user-memory-facts-list" id="user-memory-facts"></ul>

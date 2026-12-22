@@ -1846,6 +1846,249 @@ class AppRouteTests(unittest.TestCase):
         self.assertEqual(job["tool_events"][0]["executed"], False)
         self.assertIn("manca una richiesta esplicita", job["tool_events"][0]["output"])
 
+    def test_desktop_off_hides_tool_and_blocks_any_action(self):
+        with app.config_lock:
+            app.config.update({
+                "provider": "openai",
+                "model": "gpt-4o-mini",
+                "api_key": "test-key-not-sent",
+                "terminal_enabled": False,
+                "approval_mode": "manual",
+                "workspace": str(Path(app.__file__).resolve().parent),
+                "system_prompt": "",
+                "app_tools_enabled": True,
+            })
+        tool_response = {
+            "choices": [{
+                "message": {
+                    "content": None,
+                    "tool_calls": [{
+                        "id": "call-desktop-off",
+                        "type": "function",
+                        "function": {
+                            "name": "desktop_control",
+                            "arguments": json.dumps({
+                                "action": "open_app",
+                                "app": "notepad",
+                            }),
+                        },
+                    }],
+                },
+            }],
+        }
+        responses = iter([
+            FakeResponse(tool_response),
+            FakeResponse({
+                "choices": [{"message": {
+                    "content": "Il controllo del desktop è spento.",
+                }}],
+            }),
+        ])
+        payloads = []
+
+        def fake_urlopen(request, *_args, **_kwargs):
+            payloads.append(json.loads(request.data.decode("utf-8")))
+            return next(responses)
+
+        with patch("app.urlopen", side_effect=fake_urlopen), patch(
+            "desktop_control.run_desktop_action"
+        ) as runner, patch("app.record_habit"):
+            job = self.run_chat(
+                [{"role": "user", "content": "Apri Blocco note"}],
+                extra_payload={"desktop_mode": "off"},
+            )
+        runner.assert_not_called()
+        names = {
+            tool["function"]["name"]
+            for tool in payloads[0].get("tools", [])
+        }
+        self.assertNotIn("desktop_control", names)
+        system = payloads[0]["messages"][0]["content"]
+        self.assertIn("controllo del desktop è spento", system)
+        self.assertEqual(job["status"], "complete")
+        event = job["tool_events"][0]
+        self.assertEqual(event["tool"], "desktop_control")
+        self.assertFalse(event["executed"])
+        self.assertIn("spento", event["output"])
+
+    def _wait_desktop_approval(self, job_id, approve):
+        deadline = time.monotonic() + 5
+        action = None
+        while time.monotonic() < deadline:
+            with urlopen(f"{self.base_url}/api/jobs/{job_id}") as job_response:
+                job = json.loads(job_response.read())
+            if job["status"] == "awaiting_approval":
+                action = job["action"]
+                approval = Request(
+                    f"{self.base_url}/api/jobs/{job_id}/approval",
+                    data=json.dumps({
+                        "action_id": action["id"],
+                        "approved": approve,
+                    }).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urlopen(approval):
+                    pass
+            elif job["status"] == "complete":
+                return action, job
+            elif job["status"] == "failed":
+                self.fail(job.get("error", "Attività fallita"))
+            time.sleep(0.01)
+        self.fail("Timeout in attesa dell'approvazione desktop")
+
+    def _desktop_ask_responses(self):
+        tool_response = {
+            "choices": [{
+                "message": {
+                    "content": None,
+                    "tool_calls": [{
+                        "id": "call-desktop-ask",
+                        "type": "function",
+                        "function": {
+                            "name": "desktop_control",
+                            "arguments": json.dumps({
+                                "action": "open_app",
+                                "app": "notepad",
+                            }),
+                        },
+                    }],
+                },
+            }],
+        }
+        return iter([
+            FakeResponse(tool_response),
+            FakeResponse({
+                "choices": [{"message": {"content": "Fatto."}}],
+            }),
+        ])
+
+    def _configure_desktop_ask(self):
+        with app.config_lock:
+            app.config.update({
+                "provider": "openai",
+                "model": "gpt-4o-mini",
+                "api_key": "test-key-not-sent",
+                "terminal_enabled": False,
+                "approval_mode": "manual",
+                "workspace": str(Path(app.__file__).resolve().parent),
+                "system_prompt": "",
+                "app_tools_enabled": True,
+            })
+
+    def test_desktop_ask_waits_for_yes_before_running(self):
+        self._configure_desktop_ask()
+        responses = self._desktop_ask_responses()
+        payloads = []
+
+        def fake_urlopen(request, *_args, **_kwargs):
+            payloads.append(json.loads(request.data.decode("utf-8")))
+            return next(responses)
+
+        with patch("app.urlopen", side_effect=fake_urlopen), patch(
+            "desktop_control.run_desktop_action",
+            return_value={"ok": True, "message": "Aperto: notepad"},
+        ) as runner, patch("app.record_habit"):
+            response = self.request_json("/api/chat", {
+                "messages": [{"role": "user", "content": "Apri Blocco note"}],
+                "desktop_mode": "ask",
+            })
+            job_id = response["job_id"]
+            deadline = time.monotonic() + 5
+            while time.monotonic() < deadline:
+                with urlopen(f"{self.base_url}/api/jobs/{job_id}") as job_response:
+                    job = json.loads(job_response.read())
+                if job["status"] == "awaiting_approval":
+                    break
+                self.assertNotEqual(job["status"], "complete")
+                time.sleep(0.01)
+            else:
+                self.fail("Nessuna richiesta di conferma")
+            action = job["action"]
+            self.assertEqual(action["kind"], "desktop")
+            self.assertIn("Aprire l'app «notepad»", action["summary"])
+            runner.assert_not_called()
+            approval = Request(
+                f"{self.base_url}/api/jobs/{job_id}/approval",
+                data=json.dumps({
+                    "action_id": action["id"],
+                    "approved": True,
+                }).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urlopen(approval):
+                pass
+            deadline = time.monotonic() + 5
+            while time.monotonic() < deadline:
+                with urlopen(f"{self.base_url}/api/jobs/{job_id}") as job_response:
+                    job = json.loads(job_response.read())
+                if job["status"] == "complete":
+                    break
+                self.assertNotEqual(job["status"], "failed")
+                time.sleep(0.01)
+            else:
+                self.fail("Timeout in attesa del completamento")
+        runner.assert_called_once_with({"action": "open_app", "app": "notepad"})
+        self.assertTrue(job["tool_events"][0]["executed"])
+        self.assertEqual(job["reply"], "Fatto.")
+        names = {
+            tool["function"]["name"]
+            for tool in payloads[0].get("tools", [])
+        }
+        self.assertIn("desktop_control", names)
+        self.assertIn("consenso", payloads[0]["messages"][0]["content"])
+
+    def test_desktop_ask_refusal_skips_the_action(self):
+        self._configure_desktop_ask()
+        responses = self._desktop_ask_responses()
+        with patch(
+            "app.urlopen",
+            side_effect=lambda *_args, **_kwargs: next(responses),
+        ), patch("desktop_control.run_desktop_action") as runner, patch(
+            "app.record_habit"
+        ):
+            response = self.request_json("/api/chat", {
+                "messages": [{"role": "user", "content": "Apri Blocco note"}],
+                "desktop_mode": "ask",
+            })
+            action, job = self._wait_desktop_approval(
+                response["job_id"], approve=False,
+            )
+        self.assertEqual(action["kind"], "desktop")
+        runner.assert_not_called()
+        self.assertEqual(job["status"], "complete")
+        event = job["tool_events"][0]
+        self.assertFalse(event["executed"])
+        self.assertIn("consenso", event["output"])
+
+    def test_desktop_mode_defaults_to_on_and_rejects_unknown_values(self):
+        self._configure_desktop_ask()
+        payloads = []
+
+        def fake_urlopen(request, *_args, **_kwargs):
+            payloads.append(json.loads(request.data.decode("utf-8")))
+            return FakeResponse()
+
+        with patch("app.urlopen", side_effect=fake_urlopen):
+            job = self.run_chat([{"role": "user", "content": "Ciao"}])
+        self.assertEqual(job["status"], "complete")
+        names = {
+            tool["function"]["name"]
+            for tool in payloads[0].get("tools", [])
+        }
+        self.assertIn("desktop_control", names)
+        self.assertNotIn(
+            "controllo del desktop è spento",
+            payloads[0]["messages"][0]["content"],
+        )
+        with self.assertRaises(HTTPError) as raised:
+            self.request_json("/api/chat", {
+                "messages": [{"role": "user", "content": "Ciao"}],
+                "desktop_mode": "boh",
+            })
+        self.assertEqual(raised.exception.code, 400)
+
     def test_app_code_chat_hides_planner_tools_even_after_continua(self):
         with app.config_lock:
             app.config.update({
@@ -2594,6 +2837,84 @@ class AppRouteTests(unittest.TestCase):
             "mistral": "mistral-large-latest",
             "openai": "gpt-4.1-mini",
         })
+
+    def test_models_endpoint_lists_and_saves_the_chosen_model(self):
+        with app.config_lock:
+            app.config.update({
+                "provider": "custom",
+                "model": "gemma4:e2b-8k",
+                "api_key": "ollama",
+                "api_keys": {"custom": "ollama"},
+                "models": {"custom": "gemma4:e2b-8k"},
+                "base_url": "http://localhost:11434/v1",
+            })
+        catalog = {"models": ["gemma4:e2b-8k", "qwen3.5:2b-8k"], "source": "ollama"}
+        with patch.object(app.hardware, "available_models", return_value=catalog), \
+                patch.object(app, "prepare_local_model"):
+            with urlopen(f"{self.base_url}/api/models") as response:
+                listed = json.loads(response.read())
+            self.assertEqual(listed["current"], "gemma4:e2b-8k")
+            self.assertEqual(listed["models"], catalog["models"])
+            self.assertEqual(listed["source"], "ollama")
+            self.assertIn("cambiarlo", listed["tip"])
+            saved = self.request_json("/api/models", {"model": "qwen3.5:2b-8k"})
+        self.assertTrue(saved["ok"])
+        self.assertEqual(saved["model"], "qwen3.5:2b-8k")
+        self.assertEqual(saved["current"], "qwen3.5:2b-8k")
+        with app.config_lock:
+            self.assertEqual(app.config["model"], "qwen3.5:2b-8k")
+            self.assertEqual(app.config["models"]["custom"], "qwen3.5:2b-8k")
+        stored = json.loads(app.CONFIG_FILE.read_text(encoding="utf-8"))
+        self.assertEqual(stored["model"], "qwen3.5:2b-8k")
+        with urlopen(f"{self.base_url}/api/config") as response:
+            public_config = json.loads(response.read())
+        self.assertEqual(public_config["model"], "qwen3.5:2b-8k")
+
+    def test_models_endpoint_rejects_a_missing_model_and_keeps_the_old_one(self):
+        with app.config_lock:
+            app.config.update({
+                "provider": "custom",
+                "model": "gemma4:e2b-8k",
+                "api_key": "ollama",
+                "api_keys": {"custom": "ollama"},
+                "models": {"custom": "gemma4:e2b-8k"},
+                "base_url": "http://localhost:11434/v1",
+            })
+            app.save_config_file(dict(app.config))
+        catalog = {"models": ["gemma4:e2b-8k"], "source": "ollama"}
+        with patch.object(app.hardware, "available_models", return_value=catalog), \
+                patch.object(app, "prepare_local_model"):
+            with self.assertRaises(HTTPError) as raised:
+                self.request_json("/api/models", {"model": "modello-che-non-esiste"})
+            payload = json.loads(raised.exception.read())
+            self.assertEqual(raised.exception.code, 400)
+            self.assertIn("non è disponibile sul server NOKK", payload["error"])
+            self.assertIn("resta attivo", payload["error"])
+            self.assertIn("gemma4:e2b-8k", payload["error"])
+        with app.config_lock:
+            self.assertEqual(app.config["model"], "gemma4:e2b-8k")
+        stored = json.loads(app.CONFIG_FILE.read_text(encoding="utf-8"))
+        self.assertEqual(stored["model"], "gemma4:e2b-8k")
+
+    def test_models_endpoint_reports_offline_server_and_keeps_the_old_model(self):
+        with app.config_lock:
+            app.config.update({
+                "provider": "custom",
+                "model": "gemma4:e2b-8k",
+                "api_key": "ollama",
+                "api_keys": {"custom": "ollama"},
+                "models": {"custom": "gemma4:e2b-8k"},
+                "base_url": "http://localhost:11434/v1",
+            })
+        catalog = {"models": [], "source": "none"}
+        with patch.object(app.hardware, "available_models", return_value=catalog):
+            with self.assertRaises(HTTPError) as raised:
+                self.request_json("/api/models", {"model": "gemma4:e2b-8k"})
+            payload = json.loads(raised.exception.read())
+            self.assertEqual(raised.exception.code, 400)
+            self.assertIn("resta attivo", payload["error"])
+        with app.config_lock:
+            self.assertEqual(app.config["model"], "gemma4:e2b-8k")
 
     def test_legacy_config_file_keeps_its_api_key(self):
         app.CONFIG_FILE.write_text(json.dumps({

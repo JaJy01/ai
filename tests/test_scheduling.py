@@ -1,7 +1,9 @@
 import datetime
 import io
 import json
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 import app
@@ -209,6 +211,75 @@ class TimetableParsingTests(unittest.TestCase):
         self.assertIn("Preferisco risposte brevi.", second)
         self.assertIn("[orario.pdf] Lunedì: Storia", second)
         self.assertNotIn("[orario.pdf] Lunedì: Italiano", second)
+
+
+class HabitMemoryTests(unittest.TestCase):
+    def test_user_memory_tool_saves_and_updates_habits(self):
+        stored = ["Preferisce messaggi brevi."]
+
+        def save(memories):
+            stored[:] = memories
+
+        with (
+            patch.object(app, "user_memory_loader", side_effect=lambda: list(stored)),
+            patch.object(app, "user_memory_saver", side_effect=save),
+        ):
+            result = app.execute_app_tool(
+                "manage_user_memory",
+                {"action": "add", "fact": "La sera guarda anime con Vivaldi."},
+            )
+            self.assertTrue(result["ok"])
+            self.assertEqual(result["count"], 2)
+            replaced = app.execute_app_tool(
+                "manage_user_memory",
+                {
+                    "action": "replace",
+                    "old_fact": "La sera guarda anime con Vivaldi.",
+                    "fact": "La sera guarda anime con Vivaldi in fullscreen.",
+                },
+            )
+            self.assertTrue(replaced["ok"])
+        self.assertIn("La sera guarda anime con Vivaldi in fullscreen.", stored)
+        self.assertNotIn("La sera guarda anime con Vivaldi.", stored)
+
+    def test_user_memory_tool_needs_personal_memory(self):
+        with (
+            patch.object(app, "user_memory_loader", None),
+            patch.object(app, "user_memory_saver", None),
+        ):
+            with self.assertRaises(ValueError):
+                app.execute_app_tool("manage_user_memory", {"action": "list"})
+
+    def test_usage_habits_are_recorded_and_summarized(self):
+        with tempfile.TemporaryDirectory() as directory:
+            config_file = Path(directory) / "config.json"
+            with patch.object(app, "CONFIG_FILE", config_file):
+                now = datetime.datetime(2026, 12, 21, 21, 30).timestamp()
+                app.record_habit(
+                    {"action": "whatsapp_send", "contact": "Franz"},
+                    {"ok": True, "sent": True, "contact": "❤️🌹Franz🌹❤️"},
+                    now=now,
+                )
+                app.record_habit(
+                    {"action": "whatsapp_send", "contact": "Zia"},
+                    {"ok": True, "sent": True, "contact": "Zia ele"},
+                    now=now,
+                )
+                app.record_habit(
+                    {"action": "open_url", "url": "https://www.youtube.com/watch?v=1"},
+                    {"ok": True, "opened": "https://www.youtube.com/watch?v=1"},
+                    now=now,
+                )
+                app.record_habit(
+                    {"action": "open_app", "app": "WhatsApp"},
+                    {"ok": True, "opened": "whatsapp"},
+                    now=now,
+                )
+                context = app.build_habits_context()
+        self.assertIn("Contatti WhatsApp più usati", context)
+        self.assertIn("Franz", context)
+        self.assertIn("youtube.com", context)
+        self.assertIn("21:00", context)
 
 
 class TelegramReminderSettingsTests(unittest.TestCase):

@@ -90,7 +90,7 @@ def transcribe_audio(active_config, audio, mime_type):
 def build_provider_request(
     provider, model, api_key, messages, system_prompt=None, enable_tools=False,
     enable_app_tools=False, base_url=None, merge_system_prompt=False,
-    stream=False, extra_tools=None, exclude_tools=None,
+    stream=False, extra_tools=None, exclude_tools=None, reasoning_effort=None,
 ):
     tool_definitions = []
     excluded = set(exclude_tools or ())
@@ -325,6 +325,8 @@ def build_provider_request(
                     0, {"role": "system", "content": system_prompt}
                 )
         payload = {"model": model, "messages": compatible_messages}
+        if reasoning_effort:
+            payload["reasoning_effort"] = reasoning_effort
         if stream:
             payload["stream"] = True
         if tool_definitions:

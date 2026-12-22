@@ -45,6 +45,54 @@ Il contesto inviato al provider è limitato da `context_token_budget` (predefini
 **Impostazioni → Consumi** si può anche fissare un limite token giornaliero; in
 **Connessione AI** si configurano un provider di riserva e la prova di connessione.
 
+## Requisiti minimi e scelta del modello (con o senza GPU)
+
+NOKK gira bene anche su PC modesti, senza GPU dedicata:
+
+- Python 3.10 o successivo; per l'uso locale con Ollama serve Ollama installato
+  (oppure si usa un provider cloud con la propria chiave API).
+- CPU x86-64 con 4 core, almeno 8 GB di RAM (circa 4 GB liberi) e circa 3 GB
+  di spazio su disco per il modello leggero.
+- Nessuna scheda video dedicata necessaria.
+
+Al primo avvio, quando non c'è ancora una configurazione, NOKK propone Ollama
+locale con il modello adatto all'hardware:
+
+| Hardware | Modello proposto |
+| --- | --- |
+| GPU dedicata (NVIDIA, AMD Radeon RX/Pro, Intel Arc, Apple Silicon) | `gemma4:e2b-8k` |
+| Nessuna GPU dedicata (solo CPU) | `qwen3.5:2b-8k` (Q4_K_M, contesto 8192) |
+
+La pagina web mostra un breve avviso: il modello si può cambiare quando vuoi da
+**Impostazioni → Modello AI**. Lì vedi il modello in uso e l'elenco dei modelli
+disponibili sul server NOKK: l'elenco arriva da
+<https://nokk.dpdns.org/api/models> (si può cambiare con `NOKK_MODELS_URL`) e, se
+quel sito non risponde, dalla lista dei modelli di Ollama locale. La scelta si
+salva nella configurazione del server (`config.json`, campo `model`), vale
+subito per NOKK e per la pagina web ed è una sola impostazione condivisa (il
+dock non ha un valore separato). Se scegli un modello che il server non ha, la
+pagina lo dice in italiano e il modello precedente resta attivo.
+
+NOKK non cambia più il modello da solo: resta quello scelto finché non lo
+cambi tu. Solo `NOKK_LIGHT_MODE` può forzarlo:
+
+- `NOKK_LIGHT_MODE=1`: usa il modello leggero (utile anche per provarlo);
+- `NOKK_LIGHT_MODE=0`: usa il modello completo;
+- non impostata: nessuna forzatura, vale il modello scelto dall'utente.
+
+Senza GPU il modello leggero usa circa 2,3 GB di RAM invece dei circa 4,8 GB del
+modello completo su CPU, e spegne il ragionamento interno del modello (che
+allungherebbe molto le risposte). Wake word, slang, WhatsApp indiretti,
+abitudini, correzione «non è vero che…» e conversazione continua funzionano
+allo stesso modo; su CPU le risposte arrivano in qualche secondo in più.
+
+La prima volta NOKK prepara in sottofondo il modello proposto (circa 2 GB senza
+GPU, circa 4,6 GB con GPU; l'avanzamento compare nella console). Il modello non
+resta caricato a riposo: resta in memoria solo durante un uso diretto lungo
+(conversazione aperta o pannello impostazioni del dock aperto) e viene scaricato
+appena l'uso finisce o si chiude il gioco (vedi
+[Risparmio di CPU e RAM](#risparmio-di-cpu-e-ram)).
+
 ## Ricerca web gratuita
 
 L'assistente usa lo strumento `web_search`, che restituisce titolo, URL ed
@@ -484,6 +532,31 @@ quando cambiano `requirements.txt`/`requirements-tui.txt`. In quel caso reinstal
 le dipendenze e riavvia. Si disattiva con `NOKK_AUTO_UPDATE=0`. L'hosting non si
 aggiorna da solo: usa il deploy del repository.
 
+## Risparmio di CPU e RAM
+
+Di base NOKK non tiene caricato il modello Ollama e non consuma CPU per
+attività in sottofondo. I modelli restano in memoria solo durante un uso
+diretto lungo: la finestra «Chiedi a NOKK» aperta (compresi i 10 secondi di
+conversazione continuata), il pannello impostazioni del dock aperto o la pagina
+web di NOKK in primo piano. Una chiamata breve con la wake word non basta:
+finita la risposta e l'attesa, il modello viene scaricato.
+
+Il dock, il servizio voce e la pagina web segnalano lo stato con
+`POST /api/power` (`{"source": "...", "warm": true|false, "game": true|false,
+"seconds": 45}`). I permessi hanno una scadenza automatica (45 s `warm`, 15 s
+`game`): se chi li ha chiesti si chiude, i modelli si liberano da soli.
+`GET /api/power` mostra lo stato (`warm`, `game`, `sources`).
+
+- **Uso lungo**: il modello Ollama resta caricato e la sua scadenza viene
+  rinnovata ogni 120 s; alla fine dell'uso viene scaricato entro circa 2 s.
+- **Gioco a schermo intero**: il dock manda `game: true`; il modello Ollama
+  viene scaricato subito, la priorità del processo NOKK scende sotto la norma,
+  i thread dello scheduler workflow e di Telegram restano in pausa. Alla
+  chiusura del gioco la priorità torna normale e gli scheduler riprendono.
+- Funziona con qualsiasi modello di Ollama locale scelto (provider «API
+  compatibile OpenAI» con indirizzo `localhost`), non solo con quelli proposti
+  da NOKK; con provider cloud non c'è nulla da scaricare.
+
 ## Attività persistenti
 
 I metadati delle richieste vengono salvati in `jobs.json` accanto alla
@@ -504,6 +577,13 @@ Sono supportate fino a 100 chat, con fino a 500 messaggi testuali per chat. Gli
 allegati non vengono conservati nella cronologia. Quando invia una nuova richiesta
 al provider, l'app limita il contesto trasmesso agli ultimi 40 messaggi. Le chat
 sono persistenti sul dispositivo locale (file JSON).
+
+## Privacy dell'audio
+
+L'audio resta sul PC. Nessun audio viene salvato. Prima di «hey nokk» non
+viene registrato nulla: il microfono ascolta solo in memoria per riconoscere
+la frase di attivazione. Anche la domanda successiva viene trascritta in
+memoria e arriva a NOKK solo come testo.
 
 ## Altri programmi NOKK
 
