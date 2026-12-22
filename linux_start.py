@@ -251,6 +251,7 @@ install(app, app.AppHandler, load_memories, save_memories)
 shared_memory.install(
     app, app.AppHandler, load_shared_memory, save_shared_memory
 )
+app.fcm_push.install(app, app.AppHandler)
 
 
 class LocalAppHandler(app.AppHandler):

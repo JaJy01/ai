@@ -80,6 +80,25 @@ def custom_chat_endpoint(base_url):
     return f"{base}/chat/completions"
 
 
+APPROVAL_TIMEOUT_DEFAULT = 600
+APPROVAL_TIMEOUT_MIN = 30
+APPROVAL_TIMEOUT_MAX = 3600
+
+
+def normalize_approval_timeout(value):
+    """Secondi di attesa per l'approvazione di un comando."""
+    if value is None:
+        return APPROVAL_TIMEOUT_DEFAULT
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ValueError("Tempo di attesa dell'approvazione non valido.")
+    if not APPROVAL_TIMEOUT_MIN <= value <= APPROVAL_TIMEOUT_MAX:
+        raise ValueError(
+            "Il tempo di attesa dell'approvazione deve essere tra "
+            f"{APPROVAL_TIMEOUT_MIN} e {APPROVAL_TIMEOUT_MAX} secondi."
+        )
+    return value
+
+
 def validate_config(
     provider,
     model,
@@ -128,7 +147,17 @@ def validate_config(
     github_report_day=None,
     github_report_time=None,
     public_url=None,
+    approval_timeout_seconds=None,
+    fcm_service_account_json="",
 ):
+    approval_timeout_seconds = normalize_approval_timeout(
+        approval_timeout_seconds
+    )
+    if not isinstance(fcm_service_account_json, str):
+        raise ValueError("Service account Firebase non valido.")
+    fcm_service_account_json = fcm_service_account_json.strip()
+    if len(fcm_service_account_json) > 20000:
+        raise ValueError("Service account Firebase troppo lungo.")
     if wake_window_seconds is None:
         wake_window_seconds = runtime.WAKE_WINDOW_DEFAULT
     if alerts_disk_percent is None:
@@ -476,6 +505,8 @@ def validate_config(
         "github_report_day": github_report_day,
         "github_report_time": github_report_time,
         "public_url": public_url,
+        "approval_timeout_seconds": approval_timeout_seconds,
+        "fcm_service_account_json": fcm_service_account_json,
         "image_base_url": image_base_url,
         "image_model": image_model,
         "image_api_key": image_api_key,
@@ -528,6 +559,8 @@ def default_config():
         "github_report_day": 6,
         "github_report_time": "09:00",
         "public_url": local_apps_service.DEFAULT_PUBLIC_URL,
+        "approval_timeout_seconds": APPROVAL_TIMEOUT_DEFAULT,
+        "fcm_service_account_json": "",
         "image_base_url": "",
         "image_model": "",
         "image_api_key": "",
@@ -602,6 +635,10 @@ def load_config_file():
             github_report_day=saved.get("github_report_day", 6),
             github_report_time=saved.get("github_report_time", "09:00"),
             public_url=saved.get("public_url", local_apps_service.DEFAULT_PUBLIC_URL),
+            approval_timeout_seconds=saved.get(
+                "approval_timeout_seconds", APPROVAL_TIMEOUT_DEFAULT
+            ),
+            fcm_service_account_json=saved.get("fcm_service_account_json", ""),
             image_base_url=saved.get("image_base_url", ""),
             image_model=saved.get("image_model", ""),
             image_api_key=saved.get("image_api_key", ""),

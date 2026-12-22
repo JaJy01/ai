@@ -508,6 +508,9 @@
                       <option value="auto_readonly">Automatico solo per letture consentite</option>
                       <option value="auto">Nessun limite: esegui tutti i comandi senza conferma</option>
                     </select>
+                    <label for="approval-timeout">Attesa massima per l’approvazione (secondi)</label>
+                    <input id="approval-timeout" name="approval_timeout_seconds" type="number" min="30" max="3600" step="30" inputmode="numeric">
+                    <p class="field-help">Per quanto NOKK aspetta una risposta prima di rifiutare il comando. Il valore predefinito è 600 secondi (10 minuti), così un telefono in tasca non fa scadere la richiesta.</p>
                     <p class="field-help">L’automatico esegue senza conferma solo pwd, ls e lettura di file locali non sensibili. “Nessun limite” esegue subito qualsiasi comando con i tuoi permessi, anche cinque minuti: serve per clonare repository, installare pacchetti e compilare progetti, e lo stesso vale per lettura e scrittura di file. Usalo solo su una macchina tua e con istruzioni di cui ti fidi.</p>
                   </div>
                   <div class="terminal-settings">

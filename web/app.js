@@ -75,6 +75,7 @@ const baseUrlLabel = document.querySelector("#base-url-label");
 const baseUrlHelp = document.querySelector("#base-url-help");
 const terminalEnabledInput = document.querySelector("#terminal-enabled");
 const approvalModeSelect = document.querySelector("#approval-mode");
+const approvalTimeoutInput = document.querySelector("#approval-timeout");
 const workspaceInput = document.querySelector("#workspace");
 const pageTitle = document.querySelector("#page-title");
 const CHAT_TITLE_MAX_WORDS = 6;
@@ -3804,7 +3805,7 @@ function showApproval(jobId, action) {
       const response = await fetch(`/api/jobs/${jobId}/approval`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action_id: action.id, approved }),
+        body: JSON.stringify({ action_id: action.id, approved, source: "web" }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Risposta di approvazione non riuscita.");
@@ -4272,6 +4273,7 @@ async function loadConfig() {
   systemPromptInput.value = saved.system_prompt || "";
   terminalEnabledInput.checked = saved.terminal_enabled === true;
   approvalModeSelect.value = saved.approval_mode || "manual";
+  approvalTimeoutInput.value = String(saved.approval_timeout_seconds ?? 600);
   apiKeyInput.placeholder = apiKeyPlaceholder(providerSelect.value);
   setConfigured(saved.configured, saved.provider, saved.model);
   renderWorkflows();
@@ -5338,6 +5340,7 @@ settingsForm.addEventListener("submit", async (event) => {
         api_key: apiKeyInput.value,
         terminal_enabled: terminalEnabledInput.checked,
         approval_mode: approvalModeSelect.value,
+        approval_timeout_seconds: Number.parseInt(approvalTimeoutInput.value, 10) || 600,
         workspace: workspaceInput.value.trim(),
         system_prompt: systemPromptInput.value,
         wake_phrase: wakePhraseInput.value.trim(),
