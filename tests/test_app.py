@@ -2694,6 +2694,8 @@ class AppRouteTests(unittest.TestCase):
             "github_report_day": 6,
             "github_report_time": "09:00",
             "public_url": "https://nokk.dpdns.org",
+            "approval_timeout_seconds": 600,
+            "fcm_service_account_json": "",
             "image_base_url": "",
             "image_model": "",
             "image_api_key": "",

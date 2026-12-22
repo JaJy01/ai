@@ -85,6 +85,7 @@ class ArchitectureTests(unittest.TestCase):
             "fetch_url", "manage_workflow", "export_file",
             "remember_fact", "forget_fact", "ask_bot", "local_apps",
             "manage_user_memory", "desktop_control",
+            "save_memory", "update_memory", "forget_memory", "list_memories",
         }
         self.assertEqual(set(tool_registry.TOOL_HANDLERS), expected)
 

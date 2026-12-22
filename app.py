@@ -172,6 +172,7 @@ import env_service
 from user_memory import validate_memories
 from usage_service import normalize_usage, estimate_usage, add_to_day
 from push_service import generate_vapid, public_key_from_private, send_push
+import fcm_push
 from config_service import (
     collect_api_keys, configured_providers, normalize_base_url, custom_chat_endpoint, validate_config, default_config, load_config_file, save_config_file,
 )
@@ -638,7 +639,7 @@ MAX_PULL_REQUEST_FILES = 20
 MAX_PULL_REQUEST_FILE_BYTES = 200_000
 PROTECTED_REPOSITORY_NAMES = frozenset({
     "config.json", "workflows.json", "planner.json", "telegram.json",
-    "chats.json", "memories.json", "jobs.json",
+    "chats.json", "memories.json", "shared_memory.json", "jobs.json",
 })
 EXCLUDED_REPOSITORY_PARTS = frozenset({
     ".git", ".venv", "__pycache__", "node_modules",
@@ -722,10 +723,6 @@ TEXT_ATTACHMENT_NAMES = {
 }
 
 
-
-
-
-
 def load_usage_file():
     try:
         usage_path = user_state.path("usage.json", USAGE_FILE)
@@ -805,7 +802,7 @@ def load_push_file():
             saved = json.load(push_file)
     except (OSError, json.JSONDecodeError):
         return {"version": 1, "vapid": {}, "subscriptions": [], "sent": {}}
-    subscriptions = saved.get("subscriptions") if isinstance(saved, dict) else []
+    subscriptions = (saved.get("subscriptions") if isinstance(saved, dict) else None) or []
     vapid = saved.get("vapid") if isinstance(saved, dict) else {}
     sent = saved.get("sent") if isinstance(saved, dict) else {}
     return {
@@ -820,7 +817,15 @@ def load_push_file():
 
 
 def _save_push_state(updated):
-
+    # I token FCM vivono nello stesso file: un salvataggio Web Push non li tocca.
+    if "fcm_devices" not in updated:
+        try:
+            stored = json.loads(
+                user_state.path("push.json", PUSH_FILE).read_text(encoding="utf-8")
+            )
+        except (OSError, ValueError):
+            stored = {}
+        updated["fcm_devices"] = stored.get("fcm_devices") or []
     try:
         save_json_file(user_state.path("push.json", PUSH_FILE), updated)
     except OSError as error:
@@ -1004,8 +1009,6 @@ def load_planner_file():
         raise RuntimeError(f"File calendario e attività non valido: {error}") from error
 
 
-
-
 def load_workflows_file():
     try:
         workflows_path = user_state.path("workflows.json", WORKFLOWS_FILE)
@@ -1025,8 +1028,6 @@ def load_workflows_file():
         raise RuntimeError(
             f"File delle procedure non valido: {error}"
         ) from error
-
-
 
 
 def collect_models(provider, model, models=None):
@@ -1690,8 +1691,6 @@ def save_api_file(new_config):
     save_json_file(user_state.path("api.json", API_FILE), new_config)
 
 
-
-
 EXPORT_MIME_TYPES = {
     ".md": "text/markdown",
     ".txt": "text/plain",
@@ -1841,8 +1840,6 @@ def default_google_calendar():
     }
 
 
-
-
 def validate_google_calendar(saved):
     if not isinstance(saved, dict):
         raise ValueError("Il file di configurazione Google Calendar non è valido.")
@@ -1927,8 +1924,6 @@ def disconnect_google_calendar():
         google_access_token_cache["expires_at"] = 0.0
         google_oauth_states.clear()
     return updated
-
-
 
 
 def validate_hub_stream_url(value):
@@ -2265,8 +2260,6 @@ def extract_reply(provider, response):
     raise ValueError("Provider non supportato.")
 
 
-
-
 def _resolve_workspace_path(value, workspace):
     path = (workspace / value).resolve()
     try:
@@ -2501,7 +2494,7 @@ def _active_chat_job_count_locked(now=None):
 JOB_METADATA_FIELDS = (
     "status", "created_at", "started_at", "finished_at", "updated_at",
     "duration_seconds", "provider", "model", "attempts", "error",
-    "last_error", "hint", "cancelled", "user",
+    "last_error", "hint", "cancelled", "user", "chat_id", "decided_by",
 )
 
 
@@ -2614,6 +2607,9 @@ def _job_summary(job_id, job):
         "last_error": job.get("last_error"),
         "hint": job.get("hint"),
         "cancelled": bool(job.get("cancelled")),
+        "action": dict(job["action"]) if isinstance(job.get("action"), dict) else None,
+        "chat_id": job.get("chat_id"),
+        "decided_by": job.get("decided_by"),
     }
 
 
@@ -2789,7 +2785,12 @@ def _wait_for_approval(job_id, command):
             updated_at=time.time(),
         )
         _save_chat_jobs_locked()
-    if not event.wait(120):
+        approval = dict(job["action"])
+        approval_chat = job.get("chat_id")
+    with config_lock:
+        timeout = fcm_push.approval_timeout(config)
+    fcm_push.notify_approval(job_id, approval, approval_chat, config)
+    if not event.wait(timeout):
         approved = False
     else:
         with chat_jobs_lock:
@@ -3185,8 +3186,6 @@ def build_tasks_message(now, tasks):
     return "\n".join(lines)
 
 
-
-
 def build_task_reminders(now, tasks):
     """Messages for tasks whose lead time matches today."""
     today = now.date()
@@ -3417,12 +3416,8 @@ weather_cache = {"city": None, "fetched_at": 0.0, "data": None}
 weather_cache_lock = threading.Lock()
 
 
-
-
 def _is_weather_number(value):
     return isinstance(value, (int, float)) and not isinstance(value, bool)
-
-
 
 
 def _open_meteo_weather(place, city):
@@ -3519,8 +3514,6 @@ def _backup_weather(place, city):
             timespec="seconds"
         ),
     }
-
-
 
 
 # The hub's "god's eye": live views drawn on request. Sources are public and
@@ -3735,8 +3728,6 @@ def planes_overhead(city=None):
     )
 
 
-
-
 def webcams_view(city=None):
     """A live map around the city, plus real webcams when a key is set."""
     place = world_city(city)
@@ -3875,12 +3866,6 @@ GLOBE_PLANE_SOURCES = (
 )
 
 
-
-
-
-
-
-
 def _overpass_race(query, timeout=8):
     """The first mirror that answers wins, but never later than the deadline:
     a mirror that trickles for half a minute must not hold the whole layer."""
@@ -3913,8 +3898,6 @@ CAMERA_STREAM_TAGS = ("contact:webcam", "webcam", "camera:url")
 CAMERA_PAGE_TAGS = ("url", "website", "image")
 
 
-
-
 # Only the nodes that name an address are asked for. Asking for every
 # man_made=surveillance node in the box filled the reply's limit with poles that
 # publish nothing: in the Alps that is 2000+ poles against a few hundred cameras
@@ -3941,10 +3924,6 @@ CAMERA_BOXES = (
     (500.0, 1.2, 600),
     (GLOBE_MAX_RADIUS_KM, 1.35, 700),
 )
-
-
-
-
 
 
 # Some cameras publish a page, not a picture: OSM's contact:webcam often points
@@ -4004,42 +3983,10 @@ camera_watch = {}
 camera_streams = {}
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 # A tap on the globe is a question about a place: who is there and how high is
 # the ground. Both answers come from public, keyless services.
 GLOBE_POINT_REVERSE_URL = "https://nominatim.openstreetmap.org/reverse"
 GLOBE_POINT_ELEVATION_URL = "https://api.open-meteo.com/v1/elevation"
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 # God's Eye View (github.com/bilawalsidhu/gods-eye-view) runs on the same
@@ -4294,8 +4241,6 @@ def godseye_request(arguments, request_host=None):
     return {"reply": reply, "view": view, "url": outcome["url"], "tool": tool}
 
 
-
-
 search_extra_provider = None
 
 
@@ -4335,8 +4280,6 @@ def collect_search_documents():
         except Exception:  # noqa: BLE001 - search must never fail on state
             pass
     return documents
-
-
 
 
 briefing_sent_day = None
@@ -4430,8 +4373,6 @@ def _maybe_send_telegram_reminder(now=None):
             print(f"Telegram promemoria: stato non salvato: {error}")
         telegram_config.update(updated)
     return True
-
-
 
 
 def _handle_telegram_update(update):
@@ -4610,8 +4551,6 @@ def publish_telegram_commands(token):
         print(f"Telegram: comandi non pubblicati: {error}")
         return False
     return True
-
-
 
 
 def start_telegram_polling():
@@ -5202,12 +5141,6 @@ def restart_nokk(delay=0.8):
 
     print("Riavvio di NOKK in corso…", flush=True)
     threading.Thread(target=_restart, daemon=True).start()
-
-
-
-
-
-
 
 
 def check_nokk_update():
@@ -6340,7 +6273,10 @@ class AppHandler(BaseHTTPRequestHandler):
                 )
             ),
             cicada_url=data.get("cicada_url", current_config.get("cicada_url", "")),
-            cicada_token=("" if not str(data.get("cicada_url", current_config.get("cicada_url", ""))).strip() else (data.get("cicada_token") or current_config.get("cicada_token", ""))), cicada_playlists=data.get("cicada_playlists", current_config.get("cicada_playlists", [])), cicada_playlist_modes=data.get("cicada_playlist_modes", current_config.get("cicada_playlist_modes", {})), cicada_aliases=data.get("cicada_aliases", current_config.get("cicada_aliases", {})), circolari_url=data.get("circolari_url", current_config.get("circolari_url", "https://www.pacinotti.edu.it/circolare/")), circolari_enabled=data.get("circolari_enabled", current_config.get("circolari_enabled", True)), github_report_enabled=data.get("github_report_enabled", current_config.get("github_report_enabled", True)), github_report_day=data.get("github_report_day", current_config.get("github_report_day", 6)), github_report_time=data.get("github_report_time", current_config.get("github_report_time", "09:00")), public_url=data.get("public_url", current_config.get("public_url", "https://nokk.dpdns.org")),
+            cicada_token=("" if not str(data.get("cicada_url", current_config.get("cicada_url", ""))).strip() else (data.get("cicada_token") or current_config.get("cicada_token", ""))), cicada_playlists=data.get("cicada_playlists", current_config.get("cicada_playlists", [])), cicada_playlist_modes=data.get("cicada_playlist_modes", current_config.get("cicada_playlist_modes", {})), cicada_aliases=data.get("cicada_aliases", current_config.get("cicada_aliases", {})), circolari_url=data.get("circolari_url", current_config.get("circolari_url", "https://www.pacinotti.edu.it/circolare/")), circolari_enabled=data.get("circolari_enabled", current_config.get("circolari_enabled", True)), github_report_enabled=data.get("github_report_enabled", current_config.get("github_report_enabled", True)), github_report_day=data.get("github_report_day", current_config.get("github_report_day", 6)), github_report_time=data.get("github_report_time", current_config.get("github_report_time", "09:00")),
+            public_url=data.get("public_url", current_config.get("public_url", "https://nokk.dpdns.org")),
+            approval_timeout_seconds=data.get("approval_timeout_seconds", current_config.get("approval_timeout_seconds", 600)),
+            fcm_service_account_json=data.get("fcm_service_account_json", current_config.get("fcm_service_account_json", "")),
             image_base_url=data.get(
                 "image_base_url", current_config.get("image_base_url", "")
             ),
@@ -6765,7 +6701,7 @@ class AppHandler(BaseHTTPRequestHandler):
                     for key in (
                         "status", "action", "reply", "partial_reply",
                         "tool_events", "error", "details", "hint", "artifacts",
-                        "view",
+                        "view", "chat_id", "decided_by",
                     )
                     if key in job
                 }
@@ -7058,6 +6994,7 @@ class AppHandler(BaseHTTPRequestHandler):
                 "attempts": 0,
                 "cancelled": False,
                 "user": active_config.get("__user") or "",
+                "chat_id": fcm_push.clean_chat_id(data.get("chat_id")),
             }
             _save_chat_jobs_locked()
         worker = threading.Thread(
@@ -7135,7 +7072,9 @@ class AppHandler(BaseHTTPRequestHandler):
                     "error": "Questa richiesta non è più in attesa di approvazione.",
                 })
                 return
+            source = fcm_push.approval_source(data.get("source"))
             job["approved"] = approved
+            job["decided_by"] = source
             job["updated_at"] = time.time()
             event = job["approval_event"]
             event.set()

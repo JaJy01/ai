@@ -140,6 +140,9 @@ def dispatch_get(self, runtime):
                 ),
                 "terminal_enabled": runtime.config["terminal_enabled"],
                 "approval_mode": runtime.config["approval_mode"],
+                "approval_timeout_seconds": runtime.config.get(
+                    "approval_timeout_seconds", 600
+                ),
                 "workspace": runtime.config["workspace"],
                 "system_prompt": runtime.config["system_prompt"],
                 "wake_phrase": runtime.config["wake_phrase"],
@@ -379,7 +382,7 @@ def dispatch_get(self, runtime):
                 for key in (
                     "status", "action", "reply", "partial_reply",
                     "tool_events", "error", "details", "hint", "artifacts",
-                    "view",
+                    "view", "chat_id", "decided_by",
                 )
                 if key in job
             }

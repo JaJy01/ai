@@ -92,6 +92,38 @@ resta caricato a riposo: resta in memoria solo durante un uso diretto lungo
 (conversazione aperta o pannello impostazioni del dock aperto) e viene scaricato
 appena l'uso finisce o si chiude il gioco (vedi
 [Risparmio di CPU e RAM](#risparmio-di-cpu-e-ram)).
+### Memoria a lungo termine condivisa
+
+Oltre alla memoria personale (`memories.json`), NOKK ha una memoria a lungo
+termine condivisa fra tutte le chat e tutti i client (web, NOKK Mobile, NOKK
+CLI, dock). Ogni ricordo ha un identificativo, un testo e la data di creazione;
+la data di modifica cambia quando il ricordo viene aggiornato. L'archivio è
+`shared_memory.json` accanto a `config.json` (per ogni utente, nella sua cartella
+`users/<nome>`); prima di ogni salvataggio la versione precedente va in
+`shared_memory.json.bak`. Sull'hosting lo stesso file passa dallo storage
+persistente già usato per gli altri dati (Supabase), senza cambiare rotte o
+campi.
+
+I ricordi vengono aggiunti al prompt di sistema di ogni chat entro una quota del
+budget esistente `context_token_budget` (al massimo 800 token, con i ricordi più
+recenti per primi). L'assistente li gestisce con gli strumenti `save_memory`,
+`update_memory`, `forget_memory` e `list_memories`, per esempio quando l'utente
+dice «ricorda che...» o esprime una preferenza stabile. I duplicati vengono
+ignorati e i segreti (password, chiavi API, token) vengono rifiutati.
+
+API, con le stesse regole di accesso delle altre rotte `/api` (permesso
+`memory`):
+
+- `GET /api/memories` elenca i ricordi.
+- `POST /api/memories` con `{"action": "save", "text": "..."}` aggiunge un
+  ricordo.
+- `POST /api/memories` con `{"action": "update", "id": "...", "text": "..."}`
+  oppure `PUT /api/memories` con `id` e `text` modificano un ricordo.
+- `DELETE /api/memories?id=...` (o `POST` con `{"action": "delete", "id": "..."}`)
+  elimina un ricordo.
+
+In **Impostazioni → Memoria** puoi vedere, aggiungere, modificare ed eliminare i
+ricordi.
 
 ## Ricerca web gratuita
 
@@ -569,7 +601,44 @@ connessione interrotta) vengono ritentati fino a tre volte con attesa crescente.
 Gli errori di autenticazione, modello o richiesta non vengono ritentati.
 
 `GET /api/jobs` e `GET /api/v1/jobs` restituiscono attività recenti, provider,
-modello, durata, tentativi e ultimo errore.
+modello, durata, tentativi, ultimo errore, il `chat_id` del job e, quando c'è
+un comando in attesa, `action` con `id`, `command` e `workspace`. Così il
+telefono non deve chiedere un job alla volta. `GET /api/jobs/{id}` include anche
+`decided_by`: chi ha dato il via libera (`phone`, `web`, `cli` o `unknown`).
+
+## Approvazione dal telefono (Firebase Cloud Messaging)
+
+NOKK Mobile registra il token push del telefono e riceve l'avviso anche con
+l'app chiusa. Il server usa Firebase Cloud Messaging HTTP v1.
+
+- `POST /api/push/devices` con `{"token": "...", "platform": "android"}`
+  salva il telefono dell'utente; `DELETE /api/push/devices?token=...` lo toglie.
+  Servono la stessa sessione delle altre rotte `/api` e i dati sono per utente.
+- I token stanno in `push.json`, accanto agli altri dati, quindi restano validi
+  dopo un riavvio e anche sull'hosting con Supabase.
+- Quando un job va in attesa di approvazione, `_wait_for_approval` invia una push
+  dati con `title`, `command`, `workspace`, `job_id` e `chat_id`, così l'app apre
+  la chat giusta. I token che Firebase rifiuta con 404 o 410 vengono rimossi.
+- Se Firebase non è configurato non si blocca niente: il server scrive solo una
+  riga nel log e l'approvazione funziona come prima.
+- `POST /api/jobs/{id}/approval` accetta `source` (`phone`, `web`, `cli`); se
+  manca vale `unknown`.
+- **Impostazioni → Strumenti → Attesa massima per l'approvazione** imposta i
+  secondi di attesa (30–3600). Il valore predefinito è 600 secondi (10 minuti),
+  così un telefono in tasca non fa scadere la richiesta.
+
+Configurazione Firebase sul server:
+
+1. In Firebase Console apri il progetto dell'app, attiva **Cloud Messaging API
+   (V1)** e crea un service account con il ruolo **Firebase Cloud Messaging API
+   Admin**.
+2. Scarica la chiave JSON del service account.
+3. Metti il contenuto in `FCM_SERVICE_ACCOUNT_JSON` (ambiente o `env.json`) oppure
+   in `fcm_service_account_json` nella configurazione. Non va mai nel repository
+   né nel browser.
+
+Il service account deve avere `client_email`, `private_key` e `project_id`. Il
+server firma da solo il token OAuth e non richiede altre dipendenze.
 
 ## Note sulla cronologia chat
 

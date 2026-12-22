@@ -1,6 +1,7 @@
 config.json
 plugins/
 workflows.json
+shared_memory.json
 __pycache__/
 *.py[cod]
 .venv/
