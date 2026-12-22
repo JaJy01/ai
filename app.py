@@ -6680,7 +6680,7 @@ class AppHandler(BaseHTTPRequestHandler):
             "item": tasks[-1] if tasks else None,
         })
 
-    def _api_key_record(self):
+    def _api_key_record(self, rate_limit=True):
         presented = self.headers.get("X-API-Key", "")
         if not presented:
             authorization = self.headers.get("Authorization", "")
@@ -6702,7 +6702,7 @@ class AppHandler(BaseHTTPRequestHandler):
             self._send_json(401, {"error": "Chiave API mancante o non valida."})
             return None
         personal_data.use_api_owner(owner)
-        if not api_rate_limiter.allow(record["id"]):
+        if rate_limit and not api_rate_limiter.allow(record["id"]):
             self._send_json(429, {
                 "error": "Troppe richieste: riprova tra un minuto.",
             })
@@ -6715,7 +6715,12 @@ class AppHandler(BaseHTTPRequestHandler):
         if path == "/api/v1/health":
             self._send_json(200, {"ok": True, "service": "NOKK"})
             return
-        if self._api_key_record() is None:
+        job_match = re.fullmatch(r"/api/v1/jobs/([a-f0-9]{32})", path)
+        # Il client (dock, voce) chiede lo stato del job ogni 700 ms: queste
+        # letture non devono consumare il limite di richieste della chiave,
+        # altrimenti una risposta lenta esaurisce il limite e il client si
+        # ferma con 429 prima che il job finisca.
+        if self._api_key_record(rate_limit=job_match is None) is None:
             return
         if path == "/api/v1/planner":
             with config_lock:
@@ -6748,7 +6753,6 @@ class AppHandler(BaseHTTPRequestHandler):
         if path == "/api/v1/jobs":
             self._send_json(200, {"jobs": list_chat_jobs()})
             return
-        job_match = re.fullmatch(r"/api/v1/jobs/([a-f0-9]{32})", path)
         if job_match:
             with chat_jobs_lock:
                 _prune_chat_jobs_locked()

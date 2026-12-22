@@ -5,6 +5,7 @@ import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
@@ -199,6 +200,148 @@ class ApiTests(unittest.TestCase):
             status, data, _ = self.send("/api/v1/planner", method="GET", key=key)
             self.assertEqual(status, 429)
             self.assertIn("Troppe richieste", data["error"])
+        finally:
+            app.api_rate_limiter = original
+
+    def test_job_status_polling_does_not_consume_the_rate_limit(self):
+        key = self.create_key()
+        job_id = "b" * 32
+        with app.chat_jobs_lock:
+            app.chat_jobs[job_id] = {
+                "status": "running",
+                "created_at": time.time(),
+                "updated_at": time.time(),
+                "user": "",
+            }
+        original = app.api_rate_limiter
+        app.api_rate_limiter = api_access.RateLimiter(limit=2, window=60)
+        try:
+            # Il dock interroga /api/v1/jobs/<id> ogni 700 ms durante una
+            # risposta lenta: molti poll non devono dare 429.
+            for _ in range(8):
+                status, data, _ = self.send(
+                    f"/api/v1/jobs/{job_id}", method="GET", key=key
+                )
+                self.assertEqual(status, 200, data)
+                self.assertEqual(data["status"], "running")
+            # Le altre rotte restano limitate come prima.
+            for _ in range(2):
+                status, _, _ = self.send("/api/v1/planner", method="GET", key=key)
+                self.assertEqual(status, 200)
+            status, data, _ = self.send("/api/v1/planner", method="GET", key=key)
+            self.assertEqual(status, 429)
+            self.assertIn("Troppe richieste", data["error"])
+        finally:
+            app.api_rate_limiter = original
+
+    def test_desktop_on_works_for_several_requests_with_dock_polling(self):
+        class FakeProviderResponse:
+            def __init__(self, payload):
+                self.payload = payload
+
+            def read(self):
+                return json.dumps(self.payload).encode("utf-8")
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+        def tool_response(call_id):
+            return FakeProviderResponse({"choices": [{"message": {
+                "content": None,
+                "tool_calls": [{
+                    "id": call_id,
+                    "type": "function",
+                    "function": {
+                        "name": "desktop_control",
+                        "arguments": json.dumps({
+                            "action": "open_app", "app": "notepad",
+                        }),
+                    },
+                }],
+            }}]})
+
+        def reply_response(text):
+            return FakeProviderResponse({
+                "choices": [{"message": {"content": text}}],
+            })
+
+        with app.config_lock:
+            app.config.update(app.validate_config(
+                "openai",
+                "gpt-4o-mini",
+                "test-key-not-sent",
+                workspace=str(app.APP_DIR),
+                system_prompt="",
+            ))
+            app.config["terminal_enabled"] = False
+            app.config["app_tools_enabled"] = True
+            app.config["stream"] = False
+        key = self.create_key()
+        original = app.api_rate_limiter
+        # Bastano 3 richieste: con il vecchio limite i poll del dock lo
+        # esaurivano durante la prima risposta e la seconda si fermava.
+        app.api_rate_limiter = api_access.RateLimiter(limit=3, window=60)
+        responses = iter([
+            response
+            for index in range(3)
+            for response in (
+                tool_response(f"call-desktop-{index}"),
+                reply_response(f"Fatto {index + 1}."),
+            )
+        ])
+        payloads = []
+
+        def fake_urlopen(request, *_args, **_kwargs):
+            payloads.append(json.loads(request.data.decode("utf-8")))
+            return next(responses)
+
+        history = []
+        try:
+            with patch("app.urlopen", side_effect=fake_urlopen), patch(
+                "desktop_control.run_desktop_action",
+                return_value={"ok": True, "message": "Aperto: notepad"},
+            ) as runner, patch("app.record_habit"):
+                for index in range(3):
+                    messages = list(history) + [{
+                        "role": "user",
+                        "content": f"Apri Blocco note {index + 1}",
+                    }]
+                    status, started, _ = self.send(
+                        "/api/v1/chat",
+                        {
+                            "messages": messages,
+                            "desktop_mode": "on",
+                            "stream": False,
+                        },
+                        key=key,
+                    )
+                    self.assertEqual(status, 202, started)
+                    job = None
+                    # Come il dock: un poll ogni 700 ms, qui molto piu' fitto.
+                    for _ in range(30):
+                        time.sleep(0.02)
+                        poll_status, job, _ = self.send(
+                            f"/api/v1/jobs/{started['job_id']}",
+                            method="GET", key=key,
+                        )
+                        self.assertEqual(poll_status, 200, job)
+                        if job["status"] in {"complete", "failed"}:
+                            break
+                    self.assertEqual(job["status"], "complete", job)
+                    self.assertEqual(job["reply"], f"Fatto {index + 1}.")
+                    self.assertEqual(job["tool_events"][0]["tool"], "desktop_control")
+                    self.assertTrue(job["tool_events"][0]["executed"])
+                    history.append({"role": "user", "content": f"Apri Blocco note {index + 1}"})
+                    history.append({"role": "assistant", "content": job["reply"]})
+            self.assertEqual(runner.call_count, 3)
+            names = {
+                tool["function"]["name"]
+                for tool in payloads[0].get("tools", [])
+            }
+            self.assertIn("desktop_control", names)
         finally:
             app.api_rate_limiter = original
 
